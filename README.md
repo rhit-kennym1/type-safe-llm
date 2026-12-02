@@ -8,7 +8,7 @@ application library.
 | Kotlin wrapper library and demo UI | `kotlin-library/` | [Kotlin setup](kotlin-library/README.md) |
 
 ## Design documents
-
+d
 | Document | Covers |
 | --- | --- |
 | [Design document v2](background-information/design-document-v2.md) | Current design, results, open questions |
