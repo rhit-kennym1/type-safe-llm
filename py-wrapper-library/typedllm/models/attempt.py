@@ -37,6 +37,10 @@ class Attempt:
     input_tokens: int | None = None
     output_tokens: int | None = None
 
+    # Time spent waiting on the provider call alone. ``duration_ms`` is the
+    # whole attempt: provider call plus local parsing and validation.
+    provider_duration_ms: float | None = None
+
     @property
     def succeeded(self) -> bool:
         return not self.errors
