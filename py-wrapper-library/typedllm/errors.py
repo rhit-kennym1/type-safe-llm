@@ -32,6 +32,19 @@ class ProviderError(TypedLLMError, RuntimeError):
     """Raised when a provider request fails before structured output is produced."""
 
 
+class RateLimitError(ProviderError):
+    """Raised when a provider rejects a request because a rate limit was hit.
+
+    ``retry_after`` is the provider's suggested wait in seconds, when it sent one
+    (for example an HTTP ``Retry-After`` header). Wrap the provider in
+    ``RateLimitedProvider`` to retry these automatically.
+    """
+
+    def __init__(self, message: str, *, retry_after: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
 class TypedOutputError(TypedLLMError, RuntimeError):
     """Raised when every allowed model attempt fails validation."""
 
@@ -48,6 +61,7 @@ __all__ = [
     "InvalidSchemaError",
     "OutputParsingError",
     "ProviderError",
+    "RateLimitError",
     "TypedLLMError",
     "TypedOutputError",
 ]

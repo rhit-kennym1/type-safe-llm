@@ -1,0 +1,855 @@
+{
+  "description": "25 synthetic invoices for the batch-throughput benchmark (SCRUM-8). Generated deterministically; 'expected' is the ground truth.",
+  "prompt": "Extract the invoice details from the document below.",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "vendor": {
+        "type": "string",
+        "description": "Company that issued the invoice."
+      },
+      "invoice_number": {
+        "type": "string"
+      },
+      "invoice_date": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+        "description": "Issue date as YYYY-MM-DD."
+      },
+      "currency": {
+        "type": "string",
+        "enum": [
+          "USD",
+          "EUR",
+          "GBP"
+        ]
+      },
+      "total": {
+        "type": "number",
+        "description": "Total amount payable."
+      },
+      "line_items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "quantity": {
+              "type": "integer"
+            },
+            "unit_price": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "description",
+            "quantity",
+            "unit_price"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "payment_terms": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Payment terms, or null if the invoice states none."
+      }
+    },
+    "required": [
+      "vendor",
+      "invoice_number",
+      "invoice_date",
+      "currency",
+      "total",
+      "line_items",
+      "payment_terms"
+    ],
+    "additionalProperties": false
+  },
+  "documents": [
+    {
+      "id": "invoice-01",
+      "text": "INVOICE\n\nFrom: Northwind Office Supply\nInvoice no.: NOR-2026-0336\nDate of issue: July 20, 2026\n\nBill to: Rose Valley School District, Accounts Payable\n\n- A4 copy paper, 5-ream box: 7 x $28.63\n- Design consultation, hour: 10 x $84.75\n\nTotal due: $1,047.91\n\nThank you for your business.",
+      "expected": {
+        "vendor": "Northwind Office Supply",
+        "invoice_number": "NOR-2026-0336",
+        "invoice_date": "2026-07-20",
+        "currency": "USD",
+        "total": 1047.91,
+        "line_items": [
+          {
+            "description": "A4 copy paper, 5-ream box",
+            "quantity": 7,
+            "unit_price": 28.63
+          },
+          {
+            "description": "Design consultation, hour",
+            "quantity": 10,
+            "unit_price": 84.75
+          }
+        ],
+        "payment_terms": null
+      }
+    },
+    {
+      "id": "invoice-02",
+      "text": "Hi team,\n\nPlease find our invoice BLU-2026-9212 dated November 22, 2026 below. All amounts are in EUR.\n\n9 units of \"Conduit install, per metre\" at €9.34 each.\n7 units of \"Freight, pallet (Hamburg-Rotterdam)\" at €273.85 each.\n\nThat brings the total to €2,001.01. Payment terms are Net 45.\n\nBest regards,\nAccounts receivable\nBluefin Logistics GmbH",
+      "expected": {
+        "vendor": "Bluefin Logistics GmbH",
+        "invoice_number": "BLU-2026-9212",
+        "invoice_date": "2026-11-22",
+        "currency": "EUR",
+        "total": 2001.01,
+        "line_items": [
+          {
+            "description": "Conduit install, per metre",
+            "quantity": 9,
+            "unit_price": 9.34
+          },
+          {
+            "description": "Freight, pallet (Hamburg-Rotterdam)",
+            "quantity": 7,
+            "unit_price": 273.85
+          }
+        ],
+        "payment_terms": "Net 45"
+      }
+    },
+    {
+      "id": "invoice-03",
+      "text": "Harbor & Pine Catering | Tax invoice\nRef HAR-2026-5559 | Issued 2026-04-11\n\nLine items\n- Toner cartridge, black: 5 x $119.15\n- Customs handling fee: 9 x $81.70\n\nAMOUNT PAYABLE (USD): 1,331.05",
+      "expected": {
+        "vendor": "Harbor & Pine Catering",
+        "invoice_number": "HAR-2026-5559",
+        "invoice_date": "2026-04-11",
+        "currency": "USD",
+        "total": 1331.05,
+        "line_items": [
+          {
+            "description": "Toner cartridge, black",
+            "quantity": 5,
+            "unit_price": 119.15
+          },
+          {
+            "description": "Customs handling fee",
+            "quantity": 9,
+            "unit_price": 81.7
+          }
+        ],
+        "payment_terms": null
+      }
+    },
+    {
+      "id": "invoice-04",
+      "text": "INVOICE\n\nFrom: Kestrel Software Ltd\nInvoice no.: KES-2026-3225\nDate of issue: November 17, 2026\n\nBill to: Rose Valley School District, Accounts Payable\n\n- Freight, pallet (Hamburg-Rotterdam): 10 x £182.37\n- Support hours: 12 x £109.40\n- Annual licence, seat: 11 x £336.66\n- Toner cartridge, black: 10 x £113.50\n- Panel inspection: 9 x £218.20\n\nTotal due: £9,938.56\nPayment terms: Net 30\nThank you for your business.",
+      "expected": {
+        "vendor": "Kestrel Software Ltd",
+        "invoice_number": "KES-2026-3225",
+        "invoice_date": "2026-11-17",
+        "currency": "GBP",
+        "total": 9938.56,
+        "line_items": [
+          {
+            "description": "Freight, pallet (Hamburg-Rotterdam)",
+            "quantity": 10,
+            "unit_price": 182.37
+          },
+          {
+            "description": "Support hours",
+            "quantity": 12,
+            "unit_price": 109.4
+          },
+          {
+            "description": "Annual licence, seat",
+            "quantity": 11,
+            "unit_price": 336.66
+          },
+          {
+            "description": "Toner cartridge, black",
+            "quantity": 10,
+            "unit_price": 113.5
+          },
+          {
+            "description": "Panel inspection",
+            "quantity": 9,
+            "unit_price": 218.2
+          }
+        ],
+        "payment_terms": "Net 30"
+      }
+    },
+    {
+      "id": "invoice-05",
+      "text": "Hi team,\n\nPlease find our invoice GRA-2026-0930 dated June 16, 2026 below. All amounts are in USD.\n\n2 units of \"Toner cartridge, black\" at $128.93 each.\n10 units of \"Customs handling fee\" at $55.42 each.\n4 units of \"Freight, pallet (Hamburg-Rotterdam)\" at $284.92 each.\n10 units of \"Proofreading, per hour\" at $49.53 each.\n8 units of \"Conduit install, per metre\" at $11.90 each.\n\nThat brings the total to $2,542.24. Payment terms are Net 15.\n\nBest regards,\nAccounts receivable\nGranite Peak Electrical",
+      "expected": {
+        "vendor": "Granite Peak Electrical",
+        "invoice_number": "GRA-2026-0930",
+        "invoice_date": "2026-06-16",
+        "currency": "USD",
+        "total": 2542.24,
+        "line_items": [
+          {
+            "description": "Toner cartridge, black",
+            "quantity": 2,
+            "unit_price": 128.93
+          },
+          {
+            "description": "Customs handling fee",
+            "quantity": 10,
+            "unit_price": 55.42
+          },
+          {
+            "description": "Freight, pallet (Hamburg-Rotterdam)",
+            "quantity": 4,
+            "unit_price": 284.92
+          },
+          {
+            "description": "Proofreading, per hour",
+            "quantity": 10,
+            "unit_price": 49.53
+          },
+          {
+            "description": "Conduit install, per metre",
+            "quantity": 8,
+            "unit_price": 11.9
+          }
+        ],
+        "payment_terms": "Net 15"
+      }
+    },
+    {
+      "id": "invoice-06",
+      "text": "Atelier Moreau | Tax invoice\nRef ATE-2026-7724 | Issued 2026-03-18\n\nLine items\n- Annual licence, seat: 11 x €422.86\n- Toner cartridge, black: 4 x €137.33\n- Panel inspection: 7 x €180.83\n- Cleaning visit: 1 x €164.54\n- Brochure print run, 500 units: 11 x €471.15\n\nAMOUNT PAYABLE (EUR): 11,813.78\nPayment terms: Due on receipt",
+      "expected": {
+        "vendor": "Atelier Moreau",
+        "invoice_number": "ATE-2026-7724",
+        "invoice_date": "2026-03-18",
+        "currency": "EUR",
+        "total": 11813.78,
+        "line_items": [
+          {
+            "description": "Annual licence, seat",
+            "quantity": 11,
+            "unit_price": 422.86
+          },
+          {
+            "description": "Toner cartridge, black",
+            "quantity": 4,
+            "unit_price": 137.33
+          },
+          {
+            "description": "Panel inspection",
+            "quantity": 7,
+            "unit_price": 180.83
+          },
+          {
+            "description": "Cleaning visit",
+            "quantity": 1,
+            "unit_price": 164.54
+          },
+          {
+            "description": "Brochure print run, 500 units",
+            "quantity": 11,
+            "unit_price": 471.15
+          }
+        ],
+        "payment_terms": "Due on receipt"
+      }
+    },
+    {
+      "id": "invoice-07",
+      "text": "INVOICE\n\nFrom: Riverside Print Co.\nInvoice no.: RIV-2026-5315\nDate of issue: May 3, 2026\n\nBill to: Rose Valley School District, Accounts Payable\n\n- Freight, pallet (Hamburg-Rotterdam): 4 x $329.94\n- Cleaning visit: 9 x $177.34\n\nTotal due: $2,915.82\nPayment terms: Net 15\nThank you for your business.",
+      "expected": {
+        "vendor": "Riverside Print Co.",
+        "invoice_number": "RIV-2026-5315",
+        "invoice_date": "2026-05-03",
+        "currency": "USD",
+        "total": 2915.82,
+        "line_items": [
+          {
+            "description": "Freight, pallet (Hamburg-Rotterdam)",
+            "quantity": 4,
+            "unit_price": 329.94
+          },
+          {
+            "description": "Cleaning visit",
+            "quantity": 9,
+            "unit_price": 177.34
+          }
+        ],
+        "payment_terms": "Net 15"
+      }
+    },
+    {
+      "id": "invoice-08",
+      "text": "Hi team,\n\nPlease find our invoice THI-2026-6945 dated July 10, 2026 below. All amounts are in GBP.\n\n12 units of \"Support hours\" at £124.14 each.\n1 units of \"Annual licence, seat\" at £133.39 each.\n2 units of \"Brochure print run, 500 units\" at £593.18 each.\n\nThat brings the total to £2,809.43. Payment terms are Net 15.\n\nBest regards,\nAccounts receivable\nThistle Facilities Ltd",
+      "expected": {
+        "vendor": "Thistle Facilities Ltd",
+        "invoice_number": "THI-2026-6945",
+        "invoice_date": "2026-07-10",
+        "currency": "GBP",
+        "total": 2809.43,
+        "line_items": [
+          {
+            "description": "Support hours",
+            "quantity": 12,
+            "unit_price": 124.14
+          },
+          {
+            "description": "Annual licence, seat",
+            "quantity": 1,
+            "unit_price": 133.39
+          },
+          {
+            "description": "Brochure print run, 500 units",
+            "quantity": 2,
+            "unit_price": 593.18
+          }
+        ],
+        "payment_terms": "Net 15"
+      }
+    },
+    {
+      "id": "invoice-09",
+      "text": "Copperline Networks | Tax invoice\nRef COP-2026-7751 | Issued 2026-05-21\n\nLine items\n- Conduit install, per metre: 7 x $14.47\n- Switch, 24-port managed: 12 x $393.04\n- Customs handling fee: 2 x $70.95\n\nAMOUNT PAYABLE (USD): 4,959.67\nPayment terms: Due on receipt",
+      "expected": {
+        "vendor": "Copperline Networks",
+        "invoice_number": "COP-2026-7751",
+        "invoice_date": "2026-05-21",
+        "currency": "USD",
+        "total": 4959.67,
+        "line_items": [
+          {
+            "description": "Conduit install, per metre",
+            "quantity": 7,
+            "unit_price": 14.47
+          },
+          {
+            "description": "Switch, 24-port managed",
+            "quantity": 12,
+            "unit_price": 393.04
+          },
+          {
+            "description": "Customs handling fee",
+            "quantity": 2,
+            "unit_price": 70.95
+          }
+        ],
+        "payment_terms": "Due on receipt"
+      }
+    },
+    {
+      "id": "invoice-10",
+      "text": "INVOICE\n\nFrom: Vela Translation Services\nInvoice no.: VEL-2026-4022\nDate of issue: July 13, 2026\n\nBill to: Rose Valley School District, Accounts Payable\n\n- A4 copy paper, 5-ream box: 2 x €36.61\n- Proofreading, per hour: 10 x €72.87\n- Customs handling fee: 8 x €40.36\n\nTotal due: €1,124.80\nPayment terms: Net 45\nThank you for your business.",
+      "expected": {
+        "vendor": "Vela Translation Services",
+        "invoice_number": "VEL-2026-4022",
+        "invoice_date": "2026-07-13",
+        "currency": "EUR",
+        "total": 1124.8,
+        "line_items": [
+          {
+            "description": "A4 copy paper, 5-ream box",
+            "quantity": 2,
+            "unit_price": 36.61
+          },
+          {
+            "description": "Proofreading, per hour",
+            "quantity": 10,
+            "unit_price": 72.87
+          },
+          {
+            "description": "Customs handling fee",
+            "quantity": 8,
+            "unit_price": 40.36
+          }
+        ],
+        "payment_terms": "Net 45"
+      }
+    },
+    {
+      "id": "invoice-11",
+      "text": "Hi team,\n\nPlease find our invoice NOR-2026-7702 dated June 4, 2026 below. All amounts are in USD.\n\n6 units of \"Translation, per 1,000 words\" at $154.74 each.\n2 units of \"A4 copy paper, 5-ream box\" at $24.57 each.\n6 units of \"Coffee service, per hour\" at $70.13 each.\n\nThat brings the total to $1,398.36. Payment terms are Due on receipt.\n\nBest regards,\nAccounts receivable\nNorthwind Office Supply",
+      "expected": {
+        "vendor": "Northwind Office Supply",
+        "invoice_number": "NOR-2026-7702",
+        "invoice_date": "2026-06-04",
+        "currency": "USD",
+        "total": 1398.36,
+        "line_items": [
+          {
+            "description": "Translation, per 1,000 words",
+            "quantity": 6,
+            "unit_price": 154.74
+          },
+          {
+            "description": "A4 copy paper, 5-ream box",
+            "quantity": 2,
+            "unit_price": 24.57
+          },
+          {
+            "description": "Coffee service, per hour",
+            "quantity": 6,
+            "unit_price": 70.13
+          }
+        ],
+        "payment_terms": "Due on receipt"
+      }
+    },
+    {
+      "id": "invoice-12",
+      "text": "Bluefin Logistics GmbH | Tax invoice\nRef BLU-2026-3378 | Issued 2026-01-05\n\nLine items\n- A4 copy paper, 5-ream box: 9 x €31.04\n- Support hours: 7 x €145.13\n- Cleaning visit: 4 x €174.19\n\nAMOUNT PAYABLE (EUR): 1,992.03",
+      "expected": {
+        "vendor": "Bluefin Logistics GmbH",
+        "invoice_number": "BLU-2026-3378",
+        "invoice_date": "2026-01-05",
+        "currency": "EUR",
+        "total": 1992.03,
+        "line_items": [
+          {
+            "description": "A4 copy paper, 5-ream box",
+            "quantity": 9,
+            "unit_price": 31.04
+          },
+          {
+            "description": "Support hours",
+            "quantity": 7,
+            "unit_price": 145.13
+          },
+          {
+            "description": "Cleaning visit",
+            "quantity": 4,
+            "unit_price": 174.19
+          }
+        ],
+        "payment_terms": null
+      }
+    },
+    {
+      "id": "invoice-13",
+      "text": "INVOICE\n\nFrom: Harbor & Pine Catering\nInvoice no.: HAR-2026-9174\nDate of issue: July 25, 2026\n\nBill to: Rose Valley School District, Accounts Payable\n\n- Panel inspection: 1 x $215.51\n- Cleaning visit: 4 x $131.32\n\nTotal due: $740.79\nPayment terms: Net 30\nThank you for your business.",
+      "expected": {
+        "vendor": "Harbor & Pine Catering",
+        "invoice_number": "HAR-2026-9174",
+        "invoice_date": "2026-07-25",
+        "currency": "USD",
+        "total": 740.79,
+        "line_items": [
+          {
+            "description": "Panel inspection",
+            "quantity": 1,
+            "unit_price": 215.51
+          },
+          {
+            "description": "Cleaning visit",
+            "quantity": 4,
+            "unit_price": 131.32
+          }
+        ],
+        "payment_terms": "Net 30"
+      }
+    },
+    {
+      "id": "invoice-14",
+      "text": "Hi team,\n\nPlease find our invoice KES-2026-8494 dated August 14, 2026 below. All amounts are in GBP.\n\n11 units of \"Lunch buffet, per person\" at £22.58 each.\n2 units of \"Proofreading, per hour\" at £41.34 each.\n9 units of \"Design consultation, hour\" at £134.92 each.\n1 units of \"Conduit install, per metre\" at £19.13 each.\n6 units of \"Support hours\" at £127.13 each.\n\nThat brings the total to £2,327.25. Payment terms are Net 45.\n\nBest regards,\nAccounts receivable\nKestrel Software Ltd",
+      "expected": {
+        "vendor": "Kestrel Software Ltd",
+        "invoice_number": "KES-2026-8494",
+        "invoice_date": "2026-08-14",
+        "currency": "GBP",
+        "total": 2327.25,
+        "line_items": [
+          {
+            "description": "Lunch buffet, per person",
+            "quantity": 11,
+            "unit_price": 22.58
+          },
+          {
+            "description": "Proofreading, per hour",
+            "quantity": 2,
+            "unit_price": 41.34
+          },
+          {
+            "description": "Design consultation, hour",
+            "quantity": 9,
+            "unit_price": 134.92
+          },
+          {
+            "description": "Conduit install, per metre",
+            "quantity": 1,
+            "unit_price": 19.13
+          },
+          {
+            "description": "Support hours",
+            "quantity": 6,
+            "unit_price": 127.13
+          }
+        ],
+        "payment_terms": "Net 45"
+      }
+    },
+    {
+      "id": "invoice-15",
+      "text": "Granite Peak Electrical | Tax invoice\nRef GRA-2026-3200 | Issued 2026-03-05\n\nLine items\n- Conduit install, per metre: 8 x $12.06\n- Annual licence, seat: 11 x $391.87\n- Design consultation, hour: 7 x $122.41\n- Lunch buffet, per person: 4 x $19.65\n- Support hours: 9 x $117.06\n\nAMOUNT PAYABLE (USD): 6,396.06",
+      "expected": {
+        "vendor": "Granite Peak Electrical",
+        "invoice_number": "GRA-2026-3200",
+        "invoice_date": "2026-03-05",
+        "currency": "USD",
+        "total": 6396.06,
+        "line_items": [
+          {
+            "description": "Conduit install, per metre",
+            "quantity": 8,
+            "unit_price": 12.06
+          },
+          {
+            "description": "Annual licence, seat",
+            "quantity": 11,
+            "unit_price": 391.87
+          },
+          {
+            "description": "Design consultation, hour",
+            "quantity": 7,
+            "unit_price": 122.41
+          },
+          {
+            "description": "Lunch buffet, per person",
+            "quantity": 4,
+            "unit_price": 19.65
+          },
+          {
+            "description": "Support hours",
+            "quantity": 9,
+            "unit_price": 117.06
+          }
+        ],
+        "payment_terms": null
+      }
+    },
+    {
+      "id": "invoice-16",
+      "text": "INVOICE\n\nFrom: Atelier Moreau\nInvoice no.: ATE-2026-8323\nDate of issue: January 2, 2026\n\nBill to: Rose Valley School District, Accounts Payable\n\n- Cleaning visit: 2 x €130.20\n- Annual licence, seat: 8 x €318.18\n- Freight, pallet (Hamburg-Rotterdam): 6 x €400.27\n- Design consultation, hour: 11 x €75.59\n- A4 copy paper, 5-ream box: 3 x €28.27\n\nTotal due: €6,123.76\nPayment terms: Net 15\nThank you for your business.",
+      "expected": {
+        "vendor": "Atelier Moreau",
+        "invoice_number": "ATE-2026-8323",
+        "invoice_date": "2026-01-02",
+        "currency": "EUR",
+        "total": 6123.76,
+        "line_items": [
+          {
+            "description": "Cleaning visit",
+            "quantity": 2,
+            "unit_price": 130.2
+          },
+          {
+            "description": "Annual licence, seat",
+            "quantity": 8,
+            "unit_price": 318.18
+          },
+          {
+            "description": "Freight, pallet (Hamburg-Rotterdam)",
+            "quantity": 6,
+            "unit_price": 400.27
+          },
+          {
+            "description": "Design consultation, hour",
+            "quantity": 11,
+            "unit_price": 75.59
+          },
+          {
+            "description": "A4 copy paper, 5-ream box",
+            "quantity": 3,
+            "unit_price": 28.27
+          }
+        ],
+        "payment_terms": "Net 15"
+      }
+    },
+    {
+      "id": "invoice-17",
+      "text": "Hi team,\n\nPlease find our invoice RIV-2026-5791 dated January 28, 2026 below. All amounts are in USD.\n\n4 units of \"Cleaning visit\" at $137.88 each.\n10 units of \"Translation, per 1,000 words\" at $127.07 each.\n10 units of \"Customs handling fee\" at $79.80 each.\n4 units of \"Switch, 24-port managed\" at $298.54 each.\n\nThat brings the total to $3,814.38. Payment terms are Due on receipt.\n\nBest regards,\nAccounts receivable\nRiverside Print Co.",
+      "expected": {
+        "vendor": "Riverside Print Co.",
+        "invoice_number": "RIV-2026-5791",
+        "invoice_date": "2026-01-28",
+        "currency": "USD",
+        "total": 3814.38,
+        "line_items": [
+          {
+            "description": "Cleaning visit",
+            "quantity": 4,
+            "unit_price": 137.88
+          },
+          {
+            "description": "Translation, per 1,000 words",
+            "quantity": 10,
+            "unit_price": 127.07
+          },
+          {
+            "description": "Customs handling fee",
+            "quantity": 10,
+            "unit_price": 79.8
+          },
+          {
+            "description": "Switch, 24-port managed",
+            "quantity": 4,
+            "unit_price": 298.54
+          }
+        ],
+        "payment_terms": "Due on receipt"
+      }
+    },
+    {
+      "id": "invoice-18",
+      "text": "Thistle Facilities Ltd | Tax invoice\nRef THI-2026-3110 | Issued 2026-08-20\n\nLine items\n- Design consultation, hour: 6 x £78.31\n- Support hours: 8 x £96.96\n- Switch, 24-port managed: 6 x £294.62\n\nAMOUNT PAYABLE (GBP): 3,013.26\nPayment terms: Net 30",
+      "expected": {
+        "vendor": "Thistle Facilities Ltd",
+        "invoice_number": "THI-2026-3110",
+        "invoice_date": "2026-08-20",
+        "currency": "GBP",
+        "total": 3013.26,
+        "line_items": [
+          {
+            "description": "Design consultation, hour",
+            "quantity": 6,
+            "unit_price": 78.31
+          },
+          {
+            "description": "Support hours",
+            "quantity": 8,
+            "unit_price": 96.96
+          },
+          {
+            "description": "Switch, 24-port managed",
+            "quantity": 6,
+            "unit_price": 294.62
+          }
+        ],
+        "payment_terms": "Net 30"
+      }
+    },
+    {
+      "id": "invoice-19",
+      "text": "INVOICE\n\nFrom: Copperline Networks\nInvoice no.: COP-2026-4614\nDate of issue: May 11, 2026\n\nBill to: Rose Valley School District, Accounts Payable\n\n- Customs handling fee: 7 x $67.90\n- Cleaning visit: 2 x $136.51\n\nTotal due: $748.32\nPayment terms: Net 30\nThank you for your business.",
+      "expected": {
+        "vendor": "Copperline Networks",
+        "invoice_number": "COP-2026-4614",
+        "invoice_date": "2026-05-11",
+        "currency": "USD",
+        "total": 748.32,
+        "line_items": [
+          {
+            "description": "Customs handling fee",
+            "quantity": 7,
+            "unit_price": 67.9
+          },
+          {
+            "description": "Cleaning visit",
+            "quantity": 2,
+            "unit_price": 136.51
+          }
+        ],
+        "payment_terms": "Net 30"
+      }
+    },
+    {
+      "id": "invoice-20",
+      "text": "Hi team,\n\nPlease find our invoice VEL-2026-6847 dated September 22, 2026 below. All amounts are in EUR.\n\n2 units of \"Switch, 24-port managed\" at €415.18 each.\n9 units of \"Proofreading, per hour\" at €46.68 each.\n\nThat brings the total to €1,250.48. Payment terms are Due on receipt.\n\nBest regards,\nAccounts receivable\nVela Translation Services",
+      "expected": {
+        "vendor": "Vela Translation Services",
+        "invoice_number": "VEL-2026-6847",
+        "invoice_date": "2026-09-22",
+        "currency": "EUR",
+        "total": 1250.48,
+        "line_items": [
+          {
+            "description": "Switch, 24-port managed",
+            "quantity": 2,
+            "unit_price": 415.18
+          },
+          {
+            "description": "Proofreading, per hour",
+            "quantity": 9,
+            "unit_price": 46.68
+          }
+        ],
+        "payment_terms": "Due on receipt"
+      }
+    },
+    {
+      "id": "invoice-21",
+      "text": "Northwind Office Supply | Tax invoice\nRef NOR-2026-3106 | Issued 2026-09-24\n\nLine items\n- Design consultation, hour: 1 x $112.72\n- Customs handling fee: 5 x $35.70\n- Lunch buffet, per person: 5 x $20.03\n- Coffee service, per hour: 3 x $78.56\n\nAMOUNT PAYABLE (USD): 627.05\nPayment terms: Net 15",
+      "expected": {
+        "vendor": "Northwind Office Supply",
+        "invoice_number": "NOR-2026-3106",
+        "invoice_date": "2026-09-24",
+        "currency": "USD",
+        "total": 627.05,
+        "line_items": [
+          {
+            "description": "Design consultation, hour",
+            "quantity": 1,
+            "unit_price": 112.72
+          },
+          {
+            "description": "Customs handling fee",
+            "quantity": 5,
+            "unit_price": 35.7
+          },
+          {
+            "description": "Lunch buffet, per person",
+            "quantity": 5,
+            "unit_price": 20.03
+          },
+          {
+            "description": "Coffee service, per hour",
+            "quantity": 3,
+            "unit_price": 78.56
+          }
+        ],
+        "payment_terms": "Net 15"
+      }
+    },
+    {
+      "id": "invoice-22",
+      "text": "INVOICE\n\nFrom: Bluefin Logistics GmbH\nInvoice no.: BLU-2026-6298\nDate of issue: August 9, 2026\n\nBill to: Rose Valley School District, Accounts Payable\n\n- Support hours: 1 x €151.25\n- Design consultation, hour: 2 x €93.58\n- Lunch buffet, per person: 8 x €26.32\n- Panel inspection: 11 x €158.52\n\nTotal due: €2,292.69\nPayment terms: Net 45\nThank you for your business.",
+      "expected": {
+        "vendor": "Bluefin Logistics GmbH",
+        "invoice_number": "BLU-2026-6298",
+        "invoice_date": "2026-08-09",
+        "currency": "EUR",
+        "total": 2292.69,
+        "line_items": [
+          {
+            "description": "Support hours",
+            "quantity": 1,
+            "unit_price": 151.25
+          },
+          {
+            "description": "Design consultation, hour",
+            "quantity": 2,
+            "unit_price": 93.58
+          },
+          {
+            "description": "Lunch buffet, per person",
+            "quantity": 8,
+            "unit_price": 26.32
+          },
+          {
+            "description": "Panel inspection",
+            "quantity": 11,
+            "unit_price": 158.52
+          }
+        ],
+        "payment_terms": "Net 45"
+      }
+    },
+    {
+      "id": "invoice-23",
+      "text": "Hi team,\n\nPlease find our invoice HAR-2026-8878 dated October 6, 2026 below. All amounts are in USD.\n\n9 units of \"Support hours\" at $91.28 each.\n4 units of \"Annual licence, seat\" at $180.75 each.\n2 units of \"Coffee service, per hour\" at $76.65 each.\n\nThat brings the total to $1,697.82. \n\nBest regards,\nAccounts receivable\nHarbor & Pine Catering",
+      "expected": {
+        "vendor": "Harbor & Pine Catering",
+        "invoice_number": "HAR-2026-8878",
+        "invoice_date": "2026-10-06",
+        "currency": "USD",
+        "total": 1697.82,
+        "line_items": [
+          {
+            "description": "Support hours",
+            "quantity": 9,
+            "unit_price": 91.28
+          },
+          {
+            "description": "Annual licence, seat",
+            "quantity": 4,
+            "unit_price": 180.75
+          },
+          {
+            "description": "Coffee service, per hour",
+            "quantity": 2,
+            "unit_price": 76.65
+          }
+        ],
+        "payment_terms": null
+      }
+    },
+    {
+      "id": "invoice-24",
+      "text": "Kestrel Software Ltd | Tax invoice\nRef KES-2026-3677 | Issued 2026-06-22\n\nLine items\n- Conduit install, per metre: 7 x £18.26\n- Translation, per 1,000 words: 4 x £121.12\n- Toner cartridge, black: 1 x £74.71\n- Coffee service, per hour: 5 x £63.76\n- Customs handling fee: 4 x £56.40\n\nAMOUNT PAYABLE (GBP): 1,231.41\nPayment terms: Net 15",
+      "expected": {
+        "vendor": "Kestrel Software Ltd",
+        "invoice_number": "KES-2026-3677",
+        "invoice_date": "2026-06-22",
+        "currency": "GBP",
+        "total": 1231.41,
+        "line_items": [
+          {
+            "description": "Conduit install, per metre",
+            "quantity": 7,
+            "unit_price": 18.26
+          },
+          {
+            "description": "Translation, per 1,000 words",
+            "quantity": 4,
+            "unit_price": 121.12
+          },
+          {
+            "description": "Toner cartridge, black",
+            "quantity": 1,
+            "unit_price": 74.71
+          },
+          {
+            "description": "Coffee service, per hour",
+            "quantity": 5,
+            "unit_price": 63.76
+          },
+          {
+            "description": "Customs handling fee",
+            "quantity": 4,
+            "unit_price": 56.4
+          }
+        ],
+        "payment_terms": "Net 15"
+      }
+    },
+    {
+      "id": "invoice-25",
+      "text": "INVOICE\n\nFrom: Granite Peak Electrical\nInvoice no.: GRA-2026-5271\nDate of issue: February 3, 2026\n\nBill to: Rose Valley School District, Accounts Payable\n\n- Cleaning visit: 3 x $112.48\n- Switch, 24-port managed: 5 x $612.08\n- Brochure print run, 500 units: 10 x $309.17\n- Annual licence, seat: 8 x $158.06\n\nTotal due: $7,754.02\nPayment terms: Net 45\nThank you for your business.",
+      "expected": {
+        "vendor": "Granite Peak Electrical",
+        "invoice_number": "GRA-2026-5271",
+        "invoice_date": "2026-02-03",
+        "currency": "USD",
+        "total": 7754.02,
+        "line_items": [
+          {
+            "description": "Cleaning visit",
+            "quantity": 3,
+            "unit_price": 112.48
+          },
+          {
+            "description": "Switch, 24-port managed",
+            "quantity": 5,
+            "unit_price": 612.08
+          },
+          {
+            "description": "Brochure print run, 500 units",
+            "quantity": 10,
+            "unit_price": 309.17
+          },
+          {
+            "description": "Annual licence, seat",
+            "quantity": 8,
+            "unit_price": 158.06
+          }
+        ],
+        "payment_terms": "Net 45"
+      }
+    }
+  ]
+}
