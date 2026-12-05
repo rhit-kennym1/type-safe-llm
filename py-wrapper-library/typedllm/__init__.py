@@ -6,6 +6,7 @@
 """
 from .client import TypedLLM
 from .config import GenerationConfig
+from .core.chunking import DocumentChunk, chunk_document, estimate_tokens
 from .errors import (
     DuplicateJsonKeyError,
     InvalidSchemaError,
@@ -23,6 +24,7 @@ from .providers.fake import FakeProvider
 __all__ = [
     "Attempt",
     "DuplicateJsonKeyError",
+    "DocumentChunk",
     "FakeProvider",
     "GenerateRequest",
     "GenerateResult",
@@ -36,4 +38,6 @@ __all__ = [
     "TypedLLM",
     "TypedLLMError",
     "TypedOutputError",
+    "chunk_document",
+    "estimate_tokens",
 ]
