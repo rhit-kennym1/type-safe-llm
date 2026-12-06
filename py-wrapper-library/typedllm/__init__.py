@@ -7,6 +7,7 @@
 from .client import TypedLLM
 from .benchmark import BenchmarkResult, DocumentTiming, run_concurrent, run_sequential
 from .config import GenerationConfig
+from .core.chunking import DocumentChunk, chunk_document, estimate_tokens
 from .errors import (
     DuplicateJsonKeyError,
     InvalidSchemaError,
@@ -30,6 +31,7 @@ __all__ = [
     "CachingProvider",
     "DocumentTiming",
     "DuplicateJsonKeyError",
+    "DocumentChunk",
     "FakeProvider",
     "GenerateRequest",
     "GenerateResult",
@@ -47,4 +49,6 @@ __all__ = [
     "TypedOutputError",
     "run_concurrent",
     "run_sequential",
+    "chunk_document",
+    "estimate_tokens",
 ]
