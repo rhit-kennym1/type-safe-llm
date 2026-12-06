@@ -11,10 +11,19 @@ from ..models.attempt import Attempt
 from ..models.request import GenerateRequest
 from ..models.result import GenerateResult
 from ..providers.base import Message, Provider
-from .prompts import correction_prompt, structured_output_prompt
+from ..safeguards.targeted_retry import (
+    FieldRetryPlan,
+    merge_field_retry,
+    plan_field_retry,
+)
+from .prompts import (
+    correction_prompt,
+    field_correction_prompt,
+    structured_output_prompt,
+)
 from .retry import decide_retry
 from .schema import validate_schema
-from .validation import validate_output
+from .validation import ValidationIssue, validate_output
 
 
 class GenerationPipeline:
@@ -43,16 +52,20 @@ class GenerationPipeline:
 
         attempts: list[Attempt] = []
         provider_schema = output_format.provider_schema(request.schema)
+        request_schema = provider_schema
+        field_plan: FieldRetryPlan | None = None
 
         for attempt_number in range(1, request.config.max_attempts + 1):
             started = perf_counter()
 
             response = await self._provider.complete(
                 messages,
-                response_schema=provider_schema,
+                response_schema=request_schema,
             )
+            provider_ms = (perf_counter() - started) * 1000.0
 
             parsed: Any | None = None
+            issues: tuple[ValidationIssue, ...] = ()
             errors: tuple[str, ...]
 
             try:
@@ -63,10 +76,12 @@ class GenerationPipeline:
             except OutputParsingError as exc:
                 errors = (str(exc),)
             else:
-                errors = tuple(
-                    str(issue)
-                    for issue in validate_output(parsed, request.schema)
-                )
+                errors = ()
+                if field_plan is not None:
+                    parsed, errors = merge_field_retry(field_plan, parsed)
+                if not errors:
+                    issues = validate_output(parsed, request.schema)
+                    errors = tuple(str(issue) for issue in issues)
 
             duration_ms = (perf_counter() - started) * 1000.0
 
@@ -80,6 +95,7 @@ class GenerationPipeline:
                 model=response.model,
                 input_tokens=response.input_tokens,
                 output_tokens=response.output_tokens,
+                provider_duration_ms=provider_ms,
             )
             attempts.append(attempt)
 
@@ -97,16 +113,29 @@ class GenerationPipeline:
             if not decision.retry:
                 break
 
+            field_plan = None
+            if request.config.retry_strategy == "fields" and issues:
+                field_plan = plan_field_retry(parsed, request.schema, issues)
+
+            if field_plan is not None:
+                correction = field_correction_prompt(
+                    errors,
+                    kept=field_plan.kept,
+                    retry_fields=field_plan.retry_fields,
+                    output_format=output_format.name,
+                )
+                request_schema = output_format.provider_schema(field_plan.schema)
+            else:
+                correction = correction_prompt(
+                    errors,
+                    output_format=output_format.name,
+                )
+                request_schema = provider_schema
+
             messages.extend(
                 [
                     Message(role="assistant", content=response.text),
-                    Message(
-                        role="user",
-                        content=correction_prompt(
-                            errors,
-                            output_format=output_format.name,
-                        ),
-                    ),
+                    Message(role="user", content=correction),
                 ]
             )
 

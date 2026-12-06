@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Iterable
+from typing import Any, Iterable, Mapping, Sequence
 
 
 def structured_output_prompt(
@@ -39,4 +39,29 @@ def correction_prompt(
         f"{error_text}\n\n"
         f"Return the corrected {format_name} only.\n"
         "Correct schema/formatting problems, but do not invent missing facts."
+    )
+
+
+def field_correction_prompt(
+    errors: Iterable[str],
+    *,
+    kept: Mapping[str, Any],
+    retry_fields: Sequence[str],
+    output_format: str = "json",
+) -> str:
+    """Ask the model to regenerate only the fields that failed validation."""
+
+    error_text = "\n".join(f"- {error}" for error in errors)
+    kept_text = json.dumps(kept, indent=2, sort_keys=True, ensure_ascii=False)
+    field_list = ", ".join(retry_fields)
+    format_name = output_format.upper()
+
+    return (
+        "The previous response was rejected for these reasons:\n"
+        f"{error_text}\n\n"
+        "These fields were accepted and will be kept as they are:\n"
+        f"{kept_text}\n\n"
+        f"Return a {format_name} object containing only these fields: {field_list}.\n"
+        "Do not repeat the accepted fields. Correct schema/formatting problems, "
+        "but do not invent missing facts."
     )
