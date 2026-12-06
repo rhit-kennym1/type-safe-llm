@@ -41,7 +41,8 @@ internal object StrictJson {
         require(problems.isEmpty()) { report(problems) }
     }
 
-    private fun report(problems: List<String>) =
+    /** The shared wording for a list of problems, also used by the XML and CSV parsers for structural problems. */
+    fun report(problems: List<String>) =
         "The response doesn't match the required type:\n" + problems.joinToString("\n")
 
     private fun visit(d: SerialDescriptor, e: JsonElement, path: String, problems: MutableList<String>) {

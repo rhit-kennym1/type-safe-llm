@@ -17,4 +17,12 @@ class FieldDescriberTest {
             FieldDescriber.describe(serializer<Event>().descriptor),
         )
     }
+
+    @Test
+    fun `a list of records is described by the fields of one entry`() {
+        assertEquals(
+            listOf("date", "merchant", "amount", "category", "note"),
+            FieldDescriber.describe(serializer<List<Expense>>().descriptor).map { it.name },
+        )
+    }
 }
