@@ -50,7 +50,10 @@ async def test_sends_schema_and_parses_response():
     body = seen["body"]
     assert body["model"] == "gpt-test"
     assert body["temperature"] == 0
-    assert body["response_format"]["json_schema"]["schema"] == SCHEMA
+    native = body["response_format"]["json_schema"]
+    assert native["strict"] is True
+    assert native["schema"]["properties"] == SCHEMA["properties"]
+    assert native["schema"]["additionalProperties"] is False
     assert [m["role"] for m in body["messages"]] == ["system", "user"]
     attempt = result.final_attempt
     assert (attempt.provider, attempt.model) == ("openai", "gpt-test-2026")
