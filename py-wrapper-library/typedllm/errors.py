@@ -9,6 +9,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from .core.chunking import DocumentChunk
+    from .core.validation import ValidationIssue
     from .models.attempt import Attempt
 
 
@@ -43,7 +45,31 @@ class TypedOutputError(TypedLLMError, RuntimeError):
         )
 
 
+class ChunkedOutputError(TypedLLMError, RuntimeError):
+    """Raised when chunked extraction can't produce a valid merged object.
+
+    Either some chunks failed every attempt (``failed_chunks``), or the merged
+    object doesn't satisfy the original schema (``issues``). ``partial_data``
+    holds the merge of the chunks that did succeed, for inspection only: it
+    is not validated.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        partial_data: dict,
+        issues: tuple["ValidationIssue", ...] = (),
+        failed_chunks: tuple[tuple["DocumentChunk", TypedLLMError], ...] = (),
+    ) -> None:
+        self.partial_data = partial_data
+        self.issues = issues
+        self.failed_chunks = failed_chunks
+        super().__init__(message)
+
+
 __all__ = [
+    "ChunkedOutputError",
     "DuplicateJsonKeyError",
     "InvalidSchemaError",
     "OutputParsingError",

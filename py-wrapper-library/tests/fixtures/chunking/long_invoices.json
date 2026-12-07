@@ -1,0 +1,837 @@
+{
+  "description": "8 long, multi-page invoices built from the benchmark invoices for the chunking tests and demo. Generated deterministically by scripts/make_long_invoices.py; 'expected' is the ground truth.",
+  "prompt": "Extract the invoice details from the document below.",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "vendor": {
+        "type": "string",
+        "description": "Company that issued the invoice."
+      },
+      "invoice_number": {
+        "type": "string"
+      },
+      "invoice_date": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+        "description": "Issue date as YYYY-MM-DD."
+      },
+      "currency": {
+        "type": "string",
+        "enum": [
+          "USD",
+          "EUR",
+          "GBP"
+        ]
+      },
+      "total": {
+        "type": "number",
+        "description": "Total amount payable."
+      },
+      "line_items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "quantity": {
+              "type": "integer"
+            },
+            "unit_price": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "description",
+            "quantity",
+            "unit_price"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "payment_terms": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Payment terms, or null if the invoice states none."
+      }
+    },
+    "required": [
+      "vendor",
+      "invoice_number",
+      "invoice_date",
+      "currency",
+      "total",
+      "line_items",
+      "payment_terms"
+    ],
+    "additionalProperties": false
+  },
+  "documents": [
+    {
+      "id": "long-invoice-01",
+      "source_ids": [
+        "invoice-01",
+        "invoice-21",
+        "invoice-05"
+      ],
+      "text": "INVOICE                                        Page 1 of 4\n\nFrom: Northwind Office Supply\nInvoice no.: NOR-2026-0336\nDate of issue: July 20, 2026\nBill to: Rose Valley School District, Accounts Payable\nAll amounts are in USD.\n\nLine items\n- A4 copy paper, 5-ream box: 7 x $28.63\n- Design consultation, hour: 10 x $84.75\n- Design consultation, hour: 1 x $112.72\n- Customs handling fee: 5 x $35.70\n\nRemittance: when paying by bank transfer, quote the invoice number as the payment reference so that your payment is matched to this invoice without delay.\nPlease keep this document for your records. A copy has also been sent to the purchasing contact named on the original order.\n\n                                               Page 2 of 4\nLine items (continued)\n- Lunch buffet, per person: 5 x $20.03\n- Coffee service, per hour: 3 x $78.56\n- Toner cartridge, black: 2 x $128.93\n- Customs handling fee: 10 x $55.42\n\nServices listed on this invoice were performed according to the scope agreed in the original order. Any additional work requested on site is billed separately.\nRemittance: when paying by bank transfer, quote the invoice number as the payment reference so that your payment is matched to this invoice without delay.\n\n                                               Page 3 of 4\nLine items (continued)\n- Freight, pallet (Hamburg-Rotterdam): 4 x $284.92\n- Proofreading, per hour: 10 x $49.53\n- Conduit install, per metre: 8 x $11.90\n\nQuestions about this invoice? Our accounts team is available on weekdays during normal office hours and will usually reply within one working day.\nReturns: unopened items may be returned within the period stated in our standard terms. Contact our customer service team for a return authorisation before sending anything back, and include the authorisation reference on the parcel.\n\n                                               Page 4 of 4\n\nTotal due: $4,217.20\n\nDelivery notes: goods were delivered to the loading dock at the north entrance. Please inspect every package on arrival and report visible damage to the driver before signing the delivery receipt.\n\nThank you for your business.",
+      "expected": {
+        "vendor": "Northwind Office Supply",
+        "invoice_number": "NOR-2026-0336",
+        "invoice_date": "2026-07-20",
+        "currency": "USD",
+        "total": 4217.2,
+        "line_items": [
+          {
+            "description": "A4 copy paper, 5-ream box",
+            "quantity": 7,
+            "unit_price": 28.63
+          },
+          {
+            "description": "Design consultation, hour",
+            "quantity": 10,
+            "unit_price": 84.75
+          },
+          {
+            "description": "Design consultation, hour",
+            "quantity": 1,
+            "unit_price": 112.72
+          },
+          {
+            "description": "Customs handling fee",
+            "quantity": 5,
+            "unit_price": 35.7
+          },
+          {
+            "description": "Lunch buffet, per person",
+            "quantity": 5,
+            "unit_price": 20.03
+          },
+          {
+            "description": "Coffee service, per hour",
+            "quantity": 3,
+            "unit_price": 78.56
+          },
+          {
+            "description": "Toner cartridge, black",
+            "quantity": 2,
+            "unit_price": 128.93
+          },
+          {
+            "description": "Customs handling fee",
+            "quantity": 10,
+            "unit_price": 55.42
+          },
+          {
+            "description": "Freight, pallet (Hamburg-Rotterdam)",
+            "quantity": 4,
+            "unit_price": 284.92
+          },
+          {
+            "description": "Proofreading, per hour",
+            "quantity": 10,
+            "unit_price": 49.53
+          },
+          {
+            "description": "Conduit install, per metre",
+            "quantity": 8,
+            "unit_price": 11.9
+          }
+        ],
+        "payment_terms": null
+      }
+    },
+    {
+      "id": "long-invoice-02",
+      "source_ids": [
+        "invoice-02",
+        "invoice-16",
+        "invoice-12",
+        "invoice-06"
+      ],
+      "text": "INVOICE                                        Page 1 of 5\n\nFrom: Bluefin Logistics GmbH\nInvoice no.: BLU-2026-9212\nDate of issue: November 22, 2026\nBill to: Rose Valley School District, Accounts Payable\nAll amounts are in EUR.\n\nLine items\n- Conduit install, per metre: 9 x €9.34\n- Freight, pallet (Hamburg-Rotterdam): 7 x €273.85\n- Cleaning visit: 2 x €130.20\n- Annual licence, seat: 8 x €318.18\n\nQuestions about this invoice? Our accounts team is available on weekdays during normal office hours and will usually reply within one working day.\nPlease keep this document for your records. A copy has also been sent to the purchasing contact named on the original order.\n\n                                               Page 2 of 5\nLine items (continued)\n- Freight, pallet (Hamburg-Rotterdam): 6 x €400.27\n- Design consultation, hour: 11 x €75.59\n- A4 copy paper, 5-ream box: 3 x €28.27\n- A4 copy paper, 5-ream box: 9 x €31.04\n\nPlease keep this document for your records. A copy has also been sent to the purchasing contact named on the original order.\nRemittance: when paying by bank transfer, quote the invoice number as the payment reference so that your payment is matched to this invoice without delay.\n\n                                               Page 3 of 5\nLine items (continued)\n- Support hours: 7 x €145.13\n- Cleaning visit: 4 x €174.19\n- Annual licence, seat: 11 x €422.86\n- Toner cartridge, black: 4 x €137.33\n\nPlease keep this document for your records. A copy has also been sent to the purchasing contact named on the original order.\nReturns: unopened items may be returned within the period stated in our standard terms. Contact our customer service team for a return authorisation before sending anything back, and include the authorisation reference on the parcel.\n\n                                               Page 4 of 5\nLine items (continued)\n- Panel inspection: 7 x €180.83\n- Cleaning visit: 1 x €164.54\n- Brochure print run, 500 units: 11 x €471.15\n\nPlease keep this document for your records. A copy has also been sent to the purchasing contact named on the original order.\nQuestions about this invoice? Our accounts team is available on weekdays during normal office hours and will usually reply within one working day.\n\n                                               Page 5 of 5\n\nTotal due: €21,930.58\nPayment terms: Net 45\n\nPlease keep this document for your records. A copy has also been sent to the purchasing contact named on the original order.\n\nThank you for your business.",
+      "expected": {
+        "vendor": "Bluefin Logistics GmbH",
+        "invoice_number": "BLU-2026-9212",
+        "invoice_date": "2026-11-22",
+        "currency": "EUR",
+        "total": 21930.58,
+        "line_items": [
+          {
+            "description": "Conduit install, per metre",
+            "quantity": 9,
+            "unit_price": 9.34
+          },
+          {
+            "description": "Freight, pallet (Hamburg-Rotterdam)",
+            "quantity": 7,
+            "unit_price": 273.85
+          },
+          {
+            "description": "Cleaning visit",
+            "quantity": 2,
+            "unit_price": 130.2
+          },
+          {
+            "description": "Annual licence, seat",
+            "quantity": 8,
+            "unit_price": 318.18
+          },
+          {
+            "description": "Freight, pallet (Hamburg-Rotterdam)",
+            "quantity": 6,
+            "unit_price": 400.27
+          },
+          {
+            "description": "Design consultation, hour",
+            "quantity": 11,
+            "unit_price": 75.59
+          },
+          {
+            "description": "A4 copy paper, 5-ream box",
+            "quantity": 3,
+            "unit_price": 28.27
+          },
+          {
+            "description": "A4 copy paper, 5-ream box",
+            "quantity": 9,
+            "unit_price": 31.04
+          },
+          {
+            "description": "Support hours",
+            "quantity": 7,
+            "unit_price": 145.13
+          },
+          {
+            "description": "Cleaning visit",
+            "quantity": 4,
+            "unit_price": 174.19
+          },
+          {
+            "description": "Annual licence, seat",
+            "quantity": 11,
+            "unit_price": 422.86
+          },
+          {
+            "description": "Toner cartridge, black",
+            "quantity": 4,
+            "unit_price": 137.33
+          },
+          {
+            "description": "Panel inspection",
+            "quantity": 7,
+            "unit_price": 180.83
+          },
+          {
+            "description": "Cleaning visit",
+            "quantity": 1,
+            "unit_price": 164.54
+          },
+          {
+            "description": "Brochure print run, 500 units",
+            "quantity": 11,
+            "unit_price": 471.15
+          }
+        ],
+        "payment_terms": "Net 45"
+      }
+    },
+    {
+      "id": "long-invoice-03",
+      "source_ids": [
+        "invoice-03",
+        "invoice-19",
+        "invoice-23",
+        "invoice-11",
+        "invoice-15"
+      ],
+      "text": "INVOICE                                        Page 1 of 5\n\nFrom: Harbor & Pine Catering\nInvoice no.: HAR-2026-5559\nDate of issue: April 11, 2026\nBill to: Rose Valley School District, Accounts Payable\nAll amounts are in USD.\n\nLine items\n- Toner cartridge, black: 5 x $119.15\n- Customs handling fee: 9 x $81.70\n- Customs handling fee: 7 x $67.90\n- Cleaning visit: 2 x $136.51\n\nReturns: unopened items may be returned within the period stated in our standard terms. Contact our customer service team for a return authorisation before sending anything back, and include the authorisation reference on the parcel.\nPlease keep this document for your records. A copy has also been sent to the purchasing contact named on the original order.\n\n                                               Page 2 of 5\nLine items (continued)\n- Support hours: 9 x $91.28\n- Annual licence, seat: 4 x $180.75\n- Coffee service, per hour: 2 x $76.65\n- Translation, per 1,000 words: 6 x $154.74\n\nReturns: unopened items may be returned within the period stated in our standard terms. Contact our customer service team for a return authorisation before sending anything back, and include the authorisation reference on the parcel.\nDelivery notes: goods were delivered to the loading dock at the north entrance. Please inspect every package on arrival and report visible damage to the driver before signing the delivery receipt.\n\n                                               Page 3 of 5\nLine items (continued)\n- A4 copy paper, 5-ream box: 2 x $24.57\n- Coffee service, per hour: 6 x $70.13\n- Conduit install, per metre: 8 x $12.06\n- Annual licence, seat: 11 x $391.87\n\nPlease keep this document for your records. A copy has also been sent to the purchasing contact named on the original order.\nRemittance: when paying by bank transfer, quote the invoice number as the payment reference so that your payment is matched to this invoice without delay.\n\n                                               Page 4 of 5\nLine items (continued)\n- Design consultation, hour: 7 x $122.41\n- Lunch buffet, per person: 4 x $19.65\n- Support hours: 9 x $117.06\n\nReturns: unopened items may be returned within the period stated in our standard terms. Contact our customer service team for a return authorisation before sending anything back, and include the authorisation reference on the parcel.\nQuestions about this invoice? Our accounts team is available on weekdays during normal office hours and will usually reply within one working day.\n\n                                               Page 5 of 5\n\nTotal due: $11,571.61\n\nPlease keep this document for your records. A copy has also been sent to the purchasing contact named on the original order.\n\nThank you for your business.",
+      "expected": {
+        "vendor": "Harbor & Pine Catering",
+        "invoice_number": "HAR-2026-5559",
+        "invoice_date": "2026-04-11",
+        "currency": "USD",
+        "total": 11571.61,
+        "line_items": [
+          {
+            "description": "Toner cartridge, black",
+            "quantity": 5,
+            "unit_price": 119.15
+          },
+          {
+            "description": "Customs handling fee",
+            "quantity": 9,
+            "unit_price": 81.7
+          },
+          {
+            "description": "Customs handling fee",
+            "quantity": 7,
+            "unit_price": 67.9
+          },
+          {
+            "description": "Cleaning visit",
+            "quantity": 2,
+            "unit_price": 136.51
+          },
+          {
+            "description": "Support hours",
+            "quantity": 9,
+            "unit_price": 91.28
+          },
+          {
+            "description": "Annual licence, seat",
+            "quantity": 4,
+            "unit_price": 180.75
+          },
+          {
+            "description": "Coffee service, per hour",
+            "quantity": 2,
+            "unit_price": 76.65
+          },
+          {
+            "description": "Translation, per 1,000 words",
+            "quantity": 6,
+            "unit_price": 154.74
+          },
+          {
+            "description": "A4 copy paper, 5-ream box",
+            "quantity": 2,
+            "unit_price": 24.57
+          },
+          {
+            "description": "Coffee service, per hour",
+            "quantity": 6,
+            "unit_price": 70.13
+          },
+          {
+            "description": "Conduit install, per metre",
+            "quantity": 8,
+            "unit_price": 12.06
+          },
+          {
+            "description": "Annual licence, seat",
+            "quantity": 11,
+            "unit_price": 391.87
+          },
+          {
+            "description": "Design consultation, hour",
+            "quantity": 7,
+            "unit_price": 122.41
+          },
+          {
+            "description": "Lunch buffet, per person",
+            "quantity": 4,
+            "unit_price": 19.65
+          },
+          {
+            "description": "Support hours",
+            "quantity": 9,
+            "unit_price": 117.06
+          }
+        ],
+        "payment_terms": null
+      }
+    },
+    {
+      "id": "long-invoice-04",
+      "source_ids": [
+        "invoice-04",
+        "invoice-18",
+        "invoice-24",
+        "invoice-08",
+        "invoice-14"
+      ],
+      "text": "INVOICE                                        Page 1 of 7\n\nFrom: Kestrel Software Ltd\nInvoice no.: KES-2026-3225\nDate of issue: November 17, 2026\nBill to: Rose Valley School District, Accounts Payable\nAll amounts are in GBP.\n\nLine items\n- Freight, pallet (Hamburg-Rotterdam): 10 x £182.37\n- Support hours: 12 x £109.40\n- Annual licence, seat: 11 x £336.66\n- Toner cartridge, black: 10 x £113.50\n\nDelivery notes: goods were delivered to the loading dock at the north entrance. Please inspect every package on arrival and report visible damage to the driver before signing the delivery receipt.\nReturns: unopened items may be returned within the period stated in our standard terms. Contact our customer service team for a return authorisation before sending anything back, and include the authorisation reference on the parcel.\n\n                                               Page 2 of 7\nLine items (continued)\n- Panel inspection: 9 x £218.20\n- Design consultation, hour: 6 x £78.31\n- Support hours: 8 x £96.96\n- Switch, 24-port managed: 6 x £294.62\n\nReturns: unopened items may be returned within the period stated in our standard terms. Contact our customer service team for a return authorisation before sending anything back, and include the authorisation reference on the parcel.\nServices listed on this invoice were performed according to the scope agreed in the original order. Any additional work requested on site is billed separately.\n\n                                               Page 3 of 7\nLine items (continued)\n- Conduit install, per metre: 7 x £18.26\n- Translation, per 1,000 words: 4 x £121.12\n- Toner cartridge, black: 1 x £74.71\n- Coffee service, per hour: 5 x £63.76\n\nRemittance: when paying by bank transfer, quote the invoice number as the payment reference so that your payment is matched to this invoice without delay.\nServices listed on this invoice were performed according to the scope agreed in the original order. Any additional work requested on site is billed separately.\n\n                                               Page 4 of 7\nLine items (continued)\n- Customs handling fee: 4 x £56.40\n- Support hours: 12 x £124.14\n- Annual licence, seat: 1 x £133.39\n- Brochure print run, 500 units: 2 x £593.18\n\nServices listed on this invoice were performed according to the scope agreed in the original order. Any additional work requested on site is billed separately.\nPlease keep this document for your records. A copy has also been sent to the purchasing contact named on the original order.\n\n                                               Page 5 of 7\nLine items (continued)\n- Lunch buffet, per person: 11 x £22.58\n- Proofreading, per hour: 2 x £41.34\n- Design consultation, hour: 9 x £134.92\n- Conduit install, per metre: 1 x £19.13\n\nServices listed on this invoice were performed according to the scope agreed in the original order. Any additional work requested on site is billed separately.\nReturns: unopened items may be returned within the period stated in our standard terms. Contact our customer service team for a return authorisation before sending anything back, and include the authorisation reference on the parcel.\n\n                                               Page 6 of 7\nLine items (continued)\n- Support hours: 6 x £127.13\n\nRemittance: when paying by bank transfer, quote the invoice number as the payment reference so that your payment is matched to this invoice without delay.\nServices listed on this invoice were performed according to the scope agreed in the original order. Any additional work requested on site is billed separately.\n\n                                               Page 7 of 7\n\nTotal due: £19,319.91\nPayment terms: Net 30\n\nPlease keep this document for your records. A copy has also been sent to the purchasing contact named on the original order.\n\nThank you for your business.",
+      "expected": {
+        "vendor": "Kestrel Software Ltd",
+        "invoice_number": "KES-2026-3225",
+        "invoice_date": "2026-11-17",
+        "currency": "GBP",
+        "total": 19319.91,
+        "line_items": [
+          {
+            "description": "Freight, pallet (Hamburg-Rotterdam)",
+            "quantity": 10,
+            "unit_price": 182.37
+          },
+          {
+            "description": "Support hours",
+            "quantity": 12,
+            "unit_price": 109.4
+          },
+          {
+            "description": "Annual licence, seat",
+            "quantity": 11,
+            "unit_price": 336.66
+          },
+          {
+            "description": "Toner cartridge, black",
+            "quantity": 10,
+            "unit_price": 113.5
+          },
+          {
+            "description": "Panel inspection",
+            "quantity": 9,
+            "unit_price": 218.2
+          },
+          {
+            "description": "Design consultation, hour",
+            "quantity": 6,
+            "unit_price": 78.31
+          },
+          {
+            "description": "Support hours",
+            "quantity": 8,
+            "unit_price": 96.96
+          },
+          {
+            "description": "Switch, 24-port managed",
+            "quantity": 6,
+            "unit_price": 294.62
+          },
+          {
+            "description": "Conduit install, per metre",
+            "quantity": 7,
+            "unit_price": 18.26
+          },
+          {
+            "description": "Translation, per 1,000 words",
+            "quantity": 4,
+            "unit_price": 121.12
+          },
+          {
+            "description": "Toner cartridge, black",
+            "quantity": 1,
+            "unit_price": 74.71
+          },
+          {
+            "description": "Coffee service, per hour",
+            "quantity": 5,
+            "unit_price": 63.76
+          },
+          {
+            "description": "Customs handling fee",
+            "quantity": 4,
+            "unit_price": 56.4
+          },
+          {
+            "description": "Support hours",
+            "quantity": 12,
+            "unit_price": 124.14
+          },
+          {
+            "description": "Annual licence, seat",
+            "quantity": 1,
+            "unit_price": 133.39
+          },
+          {
+            "description": "Brochure print run, 500 units",
+            "quantity": 2,
+            "unit_price": 593.18
+          },
+          {
+            "description": "Lunch buffet, per person",
+            "quantity": 11,
+            "unit_price": 22.58
+          },
+          {
+            "description": "Proofreading, per hour",
+            "quantity": 2,
+            "unit_price": 41.34
+          },
+          {
+            "description": "Design consultation, hour",
+            "quantity": 9,
+            "unit_price": 134.92
+          },
+          {
+            "description": "Conduit install, per metre",
+            "quantity": 1,
+            "unit_price": 19.13
+          },
+          {
+            "description": "Support hours",
+            "quantity": 6,
+            "unit_price": 127.13
+          }
+        ],
+        "payment_terms": "Net 30"
+      }
+    },
+    {
+      "id": "long-invoice-05",
+      "source_ids": [
+        "invoice-05",
+        "invoice-03",
+        "invoice-09"
+      ],
+      "text": "INVOICE                                        Page 1 of 4\n\nFrom: Granite Peak Electrical\nInvoice no.: GRA-2026-0930\nDate of issue: June 16, 2026\nBill to: Rose Valley School District, Accounts Payable\nAll amounts are in USD.\n\nLine items\n- Toner cartridge, black: 2 x $128.93\n- Customs handling fee: 10 x $55.42\n- Freight, pallet (Hamburg-Rotterdam): 4 x $284.92\n- Proofreading, per hour: 10 x $49.53\n\nQuestions about this invoice? Our accounts team is available on weekdays during normal office hours and will usually reply within one working day.\nDelivery notes: goods were delivered to the loading dock at the north entrance. Please inspect every package on arrival and report visible damage to the driver before signing the delivery receipt.\n\n                                               Page 2 of 4\nLine items (continued)\n- Conduit install, per metre: 8 x $11.90\n- Toner cartridge, black: 5 x $119.15\n- Customs handling fee: 9 x $81.70\n- Conduit install, per metre: 7 x $14.47\n\nServices listed on this invoice were performed according to the scope agreed in the original order. Any additional work requested on site is billed separately.\nDelivery notes: goods were delivered to the loading dock at the north entrance. Please inspect every package on arrival and report visible damage to the driver before signing the delivery receipt.\n\n                                               Page 3 of 4\nLine items (continued)\n- Switch, 24-port managed: 12 x $393.04\n- Customs handling fee: 2 x $70.95\n\nPlease keep this document for your records. A copy has also been sent to the purchasing contact named on the original order.\nDelivery notes: goods were delivered to the loading dock at the north entrance. Please inspect every package on arrival and report visible damage to the driver before signing the delivery receipt.\n\n                                               Page 4 of 4\n\nTotal due: $8,832.96\nPayment terms: Net 15\n\nQuestions about this invoice? Our accounts team is available on weekdays during normal office hours and will usually reply within one working day.\n\nThank you for your business.",
+      "expected": {
+        "vendor": "Granite Peak Electrical",
+        "invoice_number": "GRA-2026-0930",
+        "invoice_date": "2026-06-16",
+        "currency": "USD",
+        "total": 8832.96,
+        "line_items": [
+          {
+            "description": "Toner cartridge, black",
+            "quantity": 2,
+            "unit_price": 128.93
+          },
+          {
+            "description": "Customs handling fee",
+            "quantity": 10,
+            "unit_price": 55.42
+          },
+          {
+            "description": "Freight, pallet (Hamburg-Rotterdam)",
+            "quantity": 4,
+            "unit_price": 284.92
+          },
+          {
+            "description": "Proofreading, per hour",
+            "quantity": 10,
+            "unit_price": 49.53
+          },
+          {
+            "description": "Conduit install, per metre",
+            "quantity": 8,
+            "unit_price": 11.9
+          },
+          {
+            "description": "Toner cartridge, black",
+            "quantity": 5,
+            "unit_price": 119.15
+          },
+          {
+            "description": "Customs handling fee",
+            "quantity": 9,
+            "unit_price": 81.7
+          },
+          {
+            "description": "Conduit install, per metre",
+            "quantity": 7,
+            "unit_price": 14.47
+          },
+          {
+            "description": "Switch, 24-port managed",
+            "quantity": 12,
+            "unit_price": 393.04
+          },
+          {
+            "description": "Customs handling fee",
+            "quantity": 2,
+            "unit_price": 70.95
+          }
+        ],
+        "payment_terms": "Net 15"
+      }
+    },
+    {
+      "id": "long-invoice-06",
+      "source_ids": [
+        "invoice-06",
+        "invoice-02",
+        "invoice-12",
+        "invoice-16"
+      ],
+      "text": "INVOICE                                        Page 1 of 5\n\nFrom: Atelier Moreau\nInvoice no.: ATE-2026-7724\nDate of issue: March 18, 2026\nBill to: Rose Valley School District, Accounts Payable\nAll amounts are in EUR.\n\nLine items\n- Annual licence, seat: 11 x €422.86\n- Toner cartridge, black: 4 x €137.33\n- Panel inspection: 7 x €180.83\n- Cleaning visit: 1 x €164.54\n\nQuestions about this invoice? Our accounts team is available on weekdays during normal office hours and will usually reply within one working day.\nPlease keep this document for your records. A copy has also been sent to the purchasing contact named on the original order.\n\n                                               Page 2 of 5\nLine items (continued)\n- Brochure print run, 500 units: 11 x €471.15\n- Conduit install, per metre: 9 x €9.34\n- Freight, pallet (Hamburg-Rotterdam): 7 x €273.85\n- A4 copy paper, 5-ream box: 9 x €31.04\n\nQuestions about this invoice? Our accounts team is available on weekdays during normal office hours and will usually reply within one working day.\nReturns: unopened items may be returned within the period stated in our standard terms. Contact our customer service team for a return authorisation before sending anything back, and include the authorisation reference on the parcel.\n\n                                               Page 3 of 5\nLine items (continued)\n- Support hours: 7 x €145.13\n- Cleaning visit: 4 x €174.19\n- Cleaning visit: 2 x €130.20\n- Annual licence, seat: 8 x €318.18\n\nDelivery notes: goods were delivered to the loading dock at the north entrance. Please inspect every package on arrival and report visible damage to the driver before signing the delivery receipt.\nPlease keep this document for your records. A copy has also been sent to the purchasing contact named on the original order.\n\n                                               Page 4 of 5\nLine items (continued)\n- Freight, pallet (Hamburg-Rotterdam): 6 x €400.27\n- Design consultation, hour: 11 x €75.59\n- A4 copy paper, 5-ream box: 3 x €28.27\n\nReturns: unopened items may be returned within the period stated in our standard terms. Contact our customer service team for a return authorisation before sending anything back, and include the authorisation reference on the parcel.\nServices listed on this invoice were performed according to the scope agreed in the original order. Any additional work requested on site is billed separately.\n\n                                               Page 5 of 5\n\nTotal due: €21,930.58\nPayment terms: Due on receipt\n\nDelivery notes: goods were delivered to the loading dock at the north entrance. Please inspect every package on arrival and report visible damage to the driver before signing the delivery receipt.\n\nThank you for your business.",
+      "expected": {
+        "vendor": "Atelier Moreau",
+        "invoice_number": "ATE-2026-7724",
+        "invoice_date": "2026-03-18",
+        "currency": "EUR",
+        "total": 21930.58,
+        "line_items": [
+          {
+            "description": "Annual licence, seat",
+            "quantity": 11,
+            "unit_price": 422.86
+          },
+          {
+            "description": "Toner cartridge, black",
+            "quantity": 4,
+            "unit_price": 137.33
+          },
+          {
+            "description": "Panel inspection",
+            "quantity": 7,
+            "unit_price": 180.83
+          },
+          {
+            "description": "Cleaning visit",
+            "quantity": 1,
+            "unit_price": 164.54
+          },
+          {
+            "description": "Brochure print run, 500 units",
+            "quantity": 11,
+            "unit_price": 471.15
+          },
+          {
+            "description": "Conduit install, per metre",
+            "quantity": 9,
+            "unit_price": 9.34
+          },
+          {
+            "description": "Freight, pallet (Hamburg-Rotterdam)",
+            "quantity": 7,
+            "unit_price": 273.85
+          },
+          {
+            "description": "A4 copy paper, 5-ream box",
+            "quantity": 9,
+            "unit_price": 31.04
+          },
+          {
+            "description": "Support hours",
+            "quantity": 7,
+            "unit_price": 145.13
+          },
+          {
+            "description": "Cleaning visit",
+            "quantity": 4,
+            "unit_price": 174.19
+          },
+          {
+            "description": "Cleaning visit",
+            "quantity": 2,
+            "unit_price": 130.2
+          },
+          {
+            "description": "Annual licence, seat",
+            "quantity": 8,
+            "unit_price": 318.18
+          },
+          {
+            "description": "Freight, pallet (Hamburg-Rotterdam)",
+            "quantity": 6,
+            "unit_price": 400.27
+          },
+          {
+            "description": "Design consultation, hour",
+            "quantity": 11,
+            "unit_price": 75.59
+          },
+          {
+            "description": "A4 copy paper, 5-ream box",
+            "quantity": 3,
+            "unit_price": 28.27
+          }
+        ],
+        "payment_terms": "Due on receipt"
+      }
+    },
+    {
+      "id": "long-invoice-07",
+      "source_ids": [
+        "invoice-07",
+        "invoice-01",
+        "invoice-11",
+        "invoice-09",
+        "invoice-03"
+      ],
+      "text": "INVOICE                                        Page 1 of 4\n\nFrom: Riverside Print Co.\nInvoice no.: RIV-2026-5315\nDate of issue: May 3, 2026\nBill to: Rose Valley School District, Accounts Payable\nAll amounts are in USD.\n\nLine items\n- Freight, pallet (Hamburg-Rotterdam): 4 x $329.94\n- Cleaning visit: 9 x $177.34\n- A4 copy paper, 5-ream box: 7 x $28.63\n- Design consultation, hour: 10 x $84.75\n\nQuestions about this invoice? Our accounts team is available on weekdays during normal office hours and will usually reply within one working day.\nRemittance: when paying by bank transfer, quote the invoice number as the payment reference so that your payment is matched to this invoice without delay.\n\n                                               Page 2 of 4\nLine items (continued)\n- Translation, per 1,000 words: 6 x $154.74\n- A4 copy paper, 5-ream box: 2 x $24.57\n- Coffee service, per hour: 6 x $70.13\n- Conduit install, per metre: 7 x $14.47\n\nQuestions about this invoice? Our accounts team is available on weekdays during normal office hours and will usually reply within one working day.\nDelivery notes: goods were delivered to the loading dock at the north entrance. Please inspect every package on arrival and report visible damage to the driver before signing the delivery receipt.\n\n                                               Page 3 of 4\nLine items (continued)\n- Switch, 24-port managed: 12 x $393.04\n- Customs handling fee: 2 x $70.95\n- Toner cartridge, black: 5 x $119.15\n- Customs handling fee: 9 x $81.70\n\nRemittance: when paying by bank transfer, quote the invoice number as the payment reference so that your payment is matched to this invoice without delay.\nDelivery notes: goods were delivered to the loading dock at the north entrance. Please inspect every package on arrival and report visible damage to the driver before signing the delivery receipt.\n\n                                               Page 4 of 4\n\nTotal due: $11,652.81\nPayment terms: Net 15\n\nPlease keep this document for your records. A copy has also been sent to the purchasing contact named on the original order.\n\nThank you for your business.",
+      "expected": {
+        "vendor": "Riverside Print Co.",
+        "invoice_number": "RIV-2026-5315",
+        "invoice_date": "2026-05-03",
+        "currency": "USD",
+        "total": 11652.81,
+        "line_items": [
+          {
+            "description": "Freight, pallet (Hamburg-Rotterdam)",
+            "quantity": 4,
+            "unit_price": 329.94
+          },
+          {
+            "description": "Cleaning visit",
+            "quantity": 9,
+            "unit_price": 177.34
+          },
+          {
+            "description": "A4 copy paper, 5-ream box",
+            "quantity": 7,
+            "unit_price": 28.63
+          },
+          {
+            "description": "Design consultation, hour",
+            "quantity": 10,
+            "unit_price": 84.75
+          },
+          {
+            "description": "Translation, per 1,000 words",
+            "quantity": 6,
+            "unit_price": 154.74
+          },
+          {
+            "description": "A4 copy paper, 5-ream box",
+            "quantity": 2,
+            "unit_price": 24.57
+          },
+          {
+            "description": "Coffee service, per hour",
+            "quantity": 6,
+            "unit_price": 70.13
+          },
+          {
+            "description": "Conduit install, per metre",
+            "quantity": 7,
+            "unit_price": 14.47
+          },
+          {
+            "description": "Switch, 24-port managed",
+            "quantity": 12,
+            "unit_price": 393.04
+          },
+          {
+            "description": "Customs handling fee",
+            "quantity": 2,
+            "unit_price": 70.95
+          },
+          {
+            "description": "Toner cartridge, black",
+            "quantity": 5,
+            "unit_price": 119.15
+          },
+          {
+            "description": "Customs handling fee",
+            "quantity": 9,
+            "unit_price": 81.7
+          }
+        ],
+        "payment_terms": "Net 15"
+      }
+    },
+    {
+      "id": "long-invoice-08",
+      "source_ids": [
+        "invoice-08",
+        "invoice-04",
+        "invoice-24",
+        "invoice-18",
+        "invoice-14"
+      ],
+      "text": "INVOICE                                        Page 1 of 7\n\nFrom: Thistle Facilities Ltd\nInvoice no.: THI-2026-6945\nDate of issue: July 10, 2026\nBill to: Rose Valley School District, Accounts Payable\nAll amounts are in GBP.\n\nLine items\n- Support hours: 12 x £124.14\n- Annual licence, seat: 1 x £133.39\n- Brochure print run, 500 units: 2 x £593.18\n- Freight, pallet (Hamburg-Rotterdam): 10 x £182.37\n\nServices listed on this invoice were performed according to the scope agreed in the original order. Any additional work requested on site is billed separately.\nReturns: unopened items may be returned within the period stated in our standard terms. Contact our customer service team for a return authorisation before sending anything back, and include the authorisation reference on the parcel.\n\n                                               Page 2 of 7\nLine items (continued)\n- Support hours: 12 x £109.40\n- Annual licence, seat: 11 x £336.66\n- Toner cartridge, black: 10 x £113.50\n- Panel inspection: 9 x £218.20\n\nDelivery notes: goods were delivered to the loading dock at the north entrance. Please inspect every package on arrival and report visible damage to the driver before signing the delivery receipt.\nQuestions about this invoice? Our accounts team is available on weekdays during normal office hours and will usually reply within one working day.\n\n                                               Page 3 of 7\nLine items (continued)\n- Conduit install, per metre: 7 x £18.26\n- Translation, per 1,000 words: 4 x £121.12\n- Toner cartridge, black: 1 x £74.71\n- Coffee service, per hour: 5 x £63.76\n\nQuestions about this invoice? Our accounts team is available on weekdays during normal office hours and will usually reply within one working day.\nReturns: unopened items may be returned within the period stated in our standard terms. Contact our customer service team for a return authorisation before sending anything back, and include the authorisation reference on the parcel.\n\n                                               Page 4 of 7\nLine items (continued)\n- Customs handling fee: 4 x £56.40\n- Design consultation, hour: 6 x £78.31\n- Support hours: 8 x £96.96\n- Switch, 24-port managed: 6 x £294.62\n\nReturns: unopened items may be returned within the period stated in our standard terms. Contact our customer service team for a return authorisation before sending anything back, and include the authorisation reference on the parcel.\nQuestions about this invoice? Our accounts team is available on weekdays during normal office hours and will usually reply within one working day.\n\n                                               Page 5 of 7\nLine items (continued)\n- Lunch buffet, per person: 11 x £22.58\n- Proofreading, per hour: 2 x £41.34\n- Design consultation, hour: 9 x £134.92\n- Conduit install, per metre: 1 x £19.13\n\nReturns: unopened items may be returned within the period stated in our standard terms. Contact our customer service team for a return authorisation before sending anything back, and include the authorisation reference on the parcel.\nQuestions about this invoice? Our accounts team is available on weekdays during normal office hours and will usually reply within one working day.\n\n                                               Page 6 of 7\nLine items (continued)\n- Support hours: 6 x £127.13\n\nServices listed on this invoice were performed according to the scope agreed in the original order. Any additional work requested on site is billed separately.\nRemittance: when paying by bank transfer, quote the invoice number as the payment reference so that your payment is matched to this invoice without delay.\n\n                                               Page 7 of 7\n\nTotal due: £19,319.91\nPayment terms: Net 15\n\nQuestions about this invoice? Our accounts team is available on weekdays during normal office hours and will usually reply within one working day.\n\nThank you for your business.",
+      "expected": {
+        "vendor": "Thistle Facilities Ltd",
+        "invoice_number": "THI-2026-6945",
+        "invoice_date": "2026-07-10",
+        "currency": "GBP",
+        "total": 19319.91,
+        "line_items": [
+          {
+            "description": "Support hours",
+            "quantity": 12,
+            "unit_price": 124.14
+          },
+          {
+            "description": "Annual licence, seat",
+            "quantity": 1,
+            "unit_price": 133.39
+          },
+          {
+            "description": "Brochure print run, 500 units",
+            "quantity": 2,
+            "unit_price": 593.18
+          },
+          {
+            "description": "Freight, pallet (Hamburg-Rotterdam)",
+            "quantity": 10,
+            "unit_price": 182.37
+          },
+          {
+            "description": "Support hours",
+            "quantity": 12,
+            "unit_price": 109.4
+          },
+          {
+            "description": "Annual licence, seat",
+            "quantity": 11,
+            "unit_price": 336.66
+          },
+          {
+            "description": "Toner cartridge, black",
+            "quantity": 10,
+            "unit_price": 113.5
+          },
+          {
+            "description": "Panel inspection",
+            "quantity": 9,
+            "unit_price": 218.2
+          },
+          {
+            "description": "Conduit install, per metre",
+            "quantity": 7,
+            "unit_price": 18.26
+          },
+          {
+            "description": "Translation, per 1,000 words",
+            "quantity": 4,
+            "unit_price": 121.12
+          },
+          {
+            "description": "Toner cartridge, black",
+            "quantity": 1,
+            "unit_price": 74.71
+          },
+          {
+            "description": "Coffee service, per hour",
+            "quantity": 5,
+            "unit_price": 63.76
+          },
+          {
+            "description": "Customs handling fee",
+            "quantity": 4,
+            "unit_price": 56.4
+          },
+          {
+            "description": "Design consultation, hour",
+            "quantity": 6,
+            "unit_price": 78.31
+          },
+          {
+            "description": "Support hours",
+            "quantity": 8,
+            "unit_price": 96.96
+          },
+          {
+            "description": "Switch, 24-port managed",
+            "quantity": 6,
+            "unit_price": 294.62
+          },
+          {
+            "description": "Lunch buffet, per person",
+            "quantity": 11,
+            "unit_price": 22.58
+          },
+          {
+            "description": "Proofreading, per hour",
+            "quantity": 2,
+            "unit_price": 41.34
+          },
+          {
+            "description": "Design consultation, hour",
+            "quantity": 9,
+            "unit_price": 134.92
+          },
+          {
+            "description": "Conduit install, per metre",
+            "quantity": 1,
+            "unit_price": 19.13
+          },
+          {
+            "description": "Support hours",
+            "quantity": 6,
+            "unit_price": 127.13
+          }
+        ],
+        "payment_terms": "Net 15"
+      }
+    }
+  ]
+}
