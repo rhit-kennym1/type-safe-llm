@@ -1,0 +1,1 @@
+id,field,kind,value,claim,expected,results_bespoke-minicheck.csv predicted,results_llama3.2_3b.csv predicted,fuzzy matching predicted,results_bespoke-minicheck.csv answer,results_llama3.2_3b.csv answer,fuzzy matching answer

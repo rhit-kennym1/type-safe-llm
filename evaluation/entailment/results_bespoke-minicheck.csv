@@ -1,0 +1,51 @@
+id,source,field,kind,label,value,claim,expected,predicted,verdict,answer,seconds
+cuad-0,cuad,governingLaw,exact,,Texas,This agreement is governed by the laws of Texas.,True,True,SUPPORTED,Yes,14.83
+cuad-1,cuad,governingLaw,wrong_value,,England,This agreement is governed by the laws of England.,False,False,NOT_SUPPORTED,No,3.63
+cuad-2,cuad,governingLaw,not_mentioned,,Texas,This agreement is governed by the laws of Texas.,False,False,NOT_SUPPORTED,No,5.26
+cuad-3,cuad,governingLaw,exact,,New York,This agreement is governed by the laws of New York.,True,True,SUPPORTED,Yes,5.21
+cuad-4,cuad,governingLaw,wrong_value,,Minnesota,This agreement is governed by the laws of Minnesota.,False,False,NOT_SUPPORTED,No,3.75
+cuad-5,cuad,governingLaw,not_mentioned,,New York,This agreement is governed by the laws of New York.,False,False,NOT_SUPPORTED,No,4.86
+cuad-6,cuad,governingLaw,exact,,New York,This agreement is governed by the laws of New York.,True,True,SUPPORTED,Yes,4.82
+cuad-7,cuad,governingLaw,wrong_value,,Minnesota,This agreement is governed by the laws of Minnesota.,False,False,NOT_SUPPORTED,No,3.69
+cuad-8,cuad,governingLaw,exact,,New York,This agreement is governed by the laws of New York.,True,True,SUPPORTED,Yes,4.85
+cuad-9,cuad,governingLaw,wrong_value,,Hawaii,This agreement is governed by the laws of Hawaii.,False,False,NOT_SUPPORTED,No,3.75
+cuad-10,cuad,governingLaw,not_mentioned,,New York,This agreement is governed by the laws of New York.,False,False,NOT_SUPPORTED,No,4.91
+cuad-11,cuad,governingLaw,exact,,New York,This agreement is governed by the laws of New York.,True,True,SUPPORTED,Yes,4.92
+cuad-12,cuad,governingLaw,wrong_value,,Hawaii,This agreement is governed by the laws of Hawaii.,False,False,NOT_SUPPORTED,No,3.88
+cuad-13,cuad,governingLaw,not_mentioned,,New York,This agreement is governed by the laws of New York.,False,False,NOT_SUPPORTED,No,4.86
+cuad-14,cuad,governingLaw,exact,,Ontario,This agreement is governed by the laws of Ontario.,True,True,SUPPORTED,Yes,4.83
+cuad-15,cuad,governingLaw,wrong_value,,Iowa,This agreement is governed by the laws of Iowa.,False,False,NOT_SUPPORTED,No,3.68
+cuad-16,cuad,governingLaw,not_mentioned,,Ontario,This agreement is governed by the laws of Ontario.,False,False,NOT_SUPPORTED,No,4.86
+cuad-17,cuad,governingLaw,exact,,Delaware,This agreement is governed by the laws of Delaware.,True,True,SUPPORTED,Yes,4.81
+cuad-18,cuad,governingLaw,wrong_value,,Alabama,This agreement is governed by the laws of Alabama.,False,False,NOT_SUPPORTED,No,3.71
+cuad-19,cuad,governingLaw,exact,,California,This agreement is governed by the laws of California.,True,True,SUPPORTED,Yes,4.82
+cuad-20,cuad,governingLaw,wrong_value,,Connecticut,This agreement is governed by the laws of Connecticut.,False,False,NOT_SUPPORTED,No,3.82
+cuad-21,cuad,governingLaw,not_mentioned,,California,This agreement is governed by the laws of California.,False,False,NOT_SUPPORTED,No,5.01
+cuad-22,cuad,governingLaw,exact,,California,This agreement is governed by the laws of California.,True,True,SUPPORTED,Yes,4.82
+cuad-23,cuad,governingLaw,wrong_value,,Tennessee,This agreement is governed by the laws of Tennessee.,False,False,NOT_SUPPORTED,No,3.77
+cuad-24,cuad,governingLaw,not_mentioned,,California,This agreement is governed by the laws of California.,False,False,NOT_SUPPORTED,No,4.91
+cuad-25,cuad,governingLaw,exact,,California,This agreement is governed by the laws of California.,True,True,SUPPORTED,Yes,4.85
+cuad-26,cuad,governingLaw,wrong_value,,Oklahoma,This agreement is governed by the laws of Oklahoma.,False,False,NOT_SUPPORTED,No,3.73
+cuad-27,cuad,governingLaw,not_mentioned,,California,This agreement is governed by the laws of California.,False,False,NOT_SUPPORTED,No,4.89
+cuad-28,cuad,governingLaw,exact,,New York,This agreement is governed by the laws of New York.,True,True,SUPPORTED,Yes,4.87
+cuad-29,cuad,governingLaw,wrong_value,,Michigan,This agreement is governed by the laws of Michigan.,False,False,NOT_SUPPORTED,No,3.80
+cuad-30,cuad,governingLaw,not_mentioned,,New York,This agreement is governed by the laws of New York.,False,False,NOT_SUPPORTED,No,4.88
+cuad-31,cuad,governingLaw,exact,,England,This agreement is governed by the laws of England.,True,True,SUPPORTED,Yes,4.84
+cuad-32,cuad,governingLaw,wrong_value,,Illinois,This agreement is governed by the laws of Illinois.,False,False,NOT_SUPPORTED,No,3.72
+cuad-33,cuad,governingLaw,not_mentioned,,England,This agreement is governed by the laws of England.,False,False,NOT_SUPPORTED,No,4.83
+cuad-34,cuad,governingLaw,exact,,New York,This agreement is governed by the laws of New York.,True,True,SUPPORTED,Yes,4.78
+cuad-35,cuad,governingLaw,wrong_value,,Maine,This agreement is governed by the laws of Maine.,False,False,NOT_SUPPORTED,No,3.78
+cuad-36,cuad,governingLaw,not_mentioned,,New York,This agreement is governed by the laws of New York.,False,False,NOT_SUPPORTED,No,4.91
+cuad-37,cuad,governingLaw,exact,,Texas,This agreement is governed by the laws of Texas.,True,True,SUPPORTED,Yes,4.81
+cuad-38,cuad,governingLaw,wrong_value,,Vermont,This agreement is governed by the laws of Vermont.,False,False,NOT_SUPPORTED,No,3.81
+cuad-39,cuad,governingLaw,not_mentioned,,Texas,This agreement is governed by the laws of Texas.,False,False,NOT_SUPPORTED,No,4.85
+cuad-40,cuad,governingLaw,exact,,Arizona,This agreement is governed by the laws of Arizona.,True,True,SUPPORTED,Yes,5.02
+cuad-41,cuad,governingLaw,wrong_value,,North Carolina,This agreement is governed by the laws of North Carolina.,False,False,NOT_SUPPORTED,No,3.32
+cuad-42,cuad,governingLaw,not_mentioned,,Arizona,This agreement is governed by the laws of Arizona.,False,False,NOT_SUPPORTED,No,4.79
+cuad-43,cuad,governingLaw,exact,,New Jersey,This agreement is governed by the laws of New Jersey.,True,True,SUPPORTED,Yes,5.00
+cuad-44,cuad,governingLaw,wrong_value,,Virginia,This agreement is governed by the laws of Virginia.,False,False,NOT_SUPPORTED,No,3.68
+cuad-45,cuad,governingLaw,not_mentioned,,New Jersey,This agreement is governed by the laws of New Jersey.,False,False,NOT_SUPPORTED,No,4.84
+cuad-46,cuad,governingLaw,exact,,Ontario,This agreement is governed by the laws of Ontario.,True,True,SUPPORTED,Yes,4.77
+cuad-47,cuad,governingLaw,wrong_value,,Oklahoma,This agreement is governed by the laws of Oklahoma.,False,False,NOT_SUPPORTED,No,3.74
+cuad-48,cuad,governingLaw,not_mentioned,,Ontario,This agreement is governed by the laws of Ontario.,False,False,NOT_SUPPORTED,No,4.91
+cuad-49,cuad,governingLaw,exact,,New York,This agreement is governed by the laws of New York.,True,True,SUPPORTED,Yes,5.08
