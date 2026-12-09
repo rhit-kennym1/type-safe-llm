@@ -20,6 +20,8 @@ const state = {
   livePrompts: {},         // target id -> prompt text, so edits survive switching classes
   selectedModel: null,
   models: [],
+  formats: [],
+  selectedFormat: "json",
   running: false,
 };
 
@@ -142,7 +144,44 @@ function selectLiveTarget(id) {
   document.querySelector(`input[name="live-target"][value="${CSS.escape(id)}"]`).checked = true;
   input.value = state.livePrompts[id] ?? state.targets[id].livePrompt ?? "";
   updateCount();
+  updateFormatAvailability();
   if (state.mode === "live") activateTarget(id);
+  clearRun();
+}
+
+function renderLiveFormats(formats) {
+  state.formats = formats;
+  byId("live-format-list").replaceChildren(
+    ...formats.map((f) => radioOption("live-format", f.id, f.label, f.description, () => selectFormat(f.id))),
+  );
+  updateFormatAvailability();
+}
+
+function formatInput(id) {
+  return document.querySelector(`input[name="live-format"][value="${CSS.escape(id)}"]`);
+}
+
+/** Formats that can't hold the chosen class (CSV and nested data) are greyed out, with the reason. */
+function updateFormatAvailability() {
+  const target = state.targets[state.liveTargetId];
+  if (!target || state.formats.length === 0) return;
+  for (const f of state.formats) {
+    const input = formatInput(f.id);
+    if (!input) continue;
+    const supported = target.formats.includes(f.id);
+    input.disabled = !supported;
+    const label = input.closest("label");
+    label.querySelector(".unavailable")?.remove();
+    if (!supported) label.append(element("span", { className: "unavailable", text: `Can't represent ${target.name}.` }));
+  }
+  if (!target.formats.includes(state.selectedFormat)) selectFormat("json");
+  else formatInput(state.selectedFormat).checked = true;
+}
+
+function selectFormat(id) {
+  state.selectedFormat = id;
+  const input = formatInput(id);
+  if (input) input.checked = true;
   clearRun();
 }
 
@@ -224,6 +263,7 @@ function startRun() {
       modelId: state.selectedModel,
       targetId: state.liveTargetId,
       safeguards: currentSafeguards(),
+      format: state.selectedFormat,
     });
   }
   return request(`/api/scenarios/${encodeURIComponent(state.selectedScenario)}/run`, { method: "POST" });
@@ -271,6 +311,9 @@ function renderSent(result) {
     text = `Sent to ${result.model}. The schema also went to the provider's structured-output field, so the provider limited what the model could write while generating. The library still checks every answer.`;
   } else {
     text = `Sent to ${result.model}. The schema went only into the system message. Nothing forces the model to follow it, so every answer is checked.`;
+  }
+  if (result.model && result.format !== "JSON") {
+    text += ` The model was asked to write ${result.format}. Providers can only enforce JSON, so the library's checks are the only safeguard: each answer is parsed as ${result.format}, then checked field by field like JSON.`;
   }
   if (sg.requireEvidence) text += " Safeguards changed the schema: each field is now a small object (quote, value), so the model must show where each value came from" + (sg.allowMissing ? "; an empty quote means the field is missing." : ".");
   else if (grounded) text += " Safeguards changed the schema: each field is now a small object (status, value), so the model can say \"missing\".";
@@ -420,9 +463,12 @@ function valueView(value) {
 function renderError(error) {
   const container = byId("result");
   container.className = "result failure";
-  const hint = state.mode === "live"
-    ? "Check that Ollama is running (ollama serve) and the model is downloaded, or pick another model, then try again."
-    : "Check that the demo server is still running, then try again.";
+  const unsupported = /can only represent|can't represent/.test(error.message);
+  const hint = unsupported
+    ? "This format can't hold that class, or the safeguards' quote-and-value wrapper. Pick another format or turn the safeguards off. Nothing was sent to the model."
+    : state.mode === "live"
+      ? "Check that Ollama is running (ollama serve) and the model is downloaded, or pick another model, then try again."
+      : "Check that the demo server is still running, then try again.";
   container.replaceChildren(
     element("p", { className: "result-title", text: "That run didn't finish" }),
     element("p", { text: hint }),
@@ -440,16 +486,18 @@ async function init() {
   byId("message-input").addEventListener("input", updateCount);
   for (const [, id] of SAFEGUARDS) byId(id).addEventListener("change", () => clearRun());
 
-  const [targets, scenarios, models] = await Promise.all([
+  const [targets, scenarios, models, formats] = await Promise.all([
     request("/api/targets"),
     request("/api/scenarios"),
     request("/api/live/models"),
+    request("/api/live/formats"),
   ]);
   for (const t of targets) state.targets[t.id] = t;
   state.targetOrder = targets.map((t) => t.id);
   // Pick a target to show before any scenario is selected, so the class panel isn't empty on load.
   if (targets.length > 0) activateTarget(targets[0].id);
   renderLiveTargets();
+  renderLiveFormats(formats);
   renderScenarios(scenarios);
   renderLiveModels(models);
   setMode("examples");

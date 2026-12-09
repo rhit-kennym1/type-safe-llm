@@ -12,10 +12,12 @@ internal class TypedCallRunner(
 ) {
     @OptIn(ExperimentalSerializationApi::class)
     suspend fun <T> run(prompt: String, serializer: KSerializer<T>): T {
+        // Before the loop: inside it, UnsupportedTypeException (an IllegalArgumentException) would look like a bad answer.
+        format.requireSupported(serializer.descriptor)
         val schema = SchemaGenerator.generate(serializer.descriptor)
-        val nativeSchema = schema.takeIf { format == OutputFormat.JSON }
+        val nativeSchema = schema.takeIf { format.supportsNativeSchema }
         val messages = mutableListOf(
-            Message(Role.SYSTEM, PromptTemplates.structuredOutput(schema, format)),
+            Message(Role.SYSTEM, PromptTemplates.structuredOutput(schema, format, serializer.descriptor)),
             Message(Role.USER, prompt),
         )
         val failedAttempts = mutableListOf<Attempt>()

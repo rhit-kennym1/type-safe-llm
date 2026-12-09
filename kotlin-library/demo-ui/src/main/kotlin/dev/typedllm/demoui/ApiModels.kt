@@ -27,7 +27,13 @@ data class TargetType(
     val livePrompt: String = "",
     /** The Kotlin class name, e.g. "CommentNode", for showing the call as llm.call<CommentNode>(prompt). */
     val className: String = "",
+    /** Ids of the formats (see /api/live/formats) that can represent this type. */
+    val formats: List<String> = emptyList(),
 )
+
+/** An output format the Live tab can ask for. [nativeSchema]: providers can enforce it while generating (JSON only). */
+@Serializable
+data class FormatView(val id: String, val label: String, val description: String, val nativeSchema: Boolean)
 
 @Serializable
 data class ScenarioSummary(
@@ -52,13 +58,14 @@ data class SafeguardsView(
     val crossCheck: Boolean = false,
 )
 
-/** The Live tab's request: which class to decode into, the exact prompt, which model, and which safeguards. */
+/** The Live tab's request: which class to decode into, the exact prompt, which model, which format and which safeguards. */
 @Serializable
 data class LiveRunRequest(
     val prompt: String,
     val modelId: String,
     val targetId: String = "event",
     val safeguards: SafeguardsView = SafeguardsView(),
+    val format: String = "json",
 )
 
 /** How the library judged one top-level field: "found", "missing", "unverified" or "disputed". */

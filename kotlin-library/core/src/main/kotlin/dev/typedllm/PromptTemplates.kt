@@ -1,26 +1,30 @@
 package dev.typedllm
 
+import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.json.JsonObject
 
 /** Prompt text used by the retry loops. Keeping it here makes model-facing behavior easy to review. */
 internal object PromptTemplates {
-    fun structuredOutput(schema: JsonObject, format: OutputFormat): String =
-        "You are a structured-output generator. Respond with ONLY a ${format.displayName} document " +
-            "whose structure conforms to the JSON Schema below. No prose, no explanation, no extra fields.\n" +
-            "Schema:\n$schema"
+    /** [descriptor] is the shape the model writes, for the format's own rules (XML layout, CSV columns). */
+    fun structuredOutput(schema: JsonObject, format: OutputFormat, descriptor: SerialDescriptor): String =
+        header(format) + rules(format, descriptor) + "Schema:\n$schema"
 
-    fun groundedOutput(schema: JsonObject, safeguards: Safeguards): String =
-        "You are a structured-output generator. Respond with ONLY a JSON document whose structure conforms to the " +
-            "JSON Schema below. No prose, no explanation, no extra fields.\n" +
-            Grounding.instructions(safeguards) + "\n" +
-            "Schema:\n$schema"
+    fun groundedOutput(schema: JsonObject, safeguards: Safeguards, format: OutputFormat, descriptor: SerialDescriptor): String =
+        header(format) + rules(format, descriptor) + Grounding.instructions(safeguards) + "\n" + "Schema:\n$schema"
+
+    private fun header(format: OutputFormat) =
+        "You are a structured-output generator. Respond with ONLY a ${format.displayName} document " +
+            "whose structure conforms to the JSON Schema below. No prose, no explanation, no extra fields.\n"
+
+    private fun rules(format: OutputFormat, descriptor: SerialDescriptor): String =
+        format.instructions(descriptor).trimEnd().let { if (it.isEmpty()) "" else it + "\n" }
 
     fun correction(error: String, format: OutputFormat): String =
         "Your previous response could not be decoded into the required type.\n" +
             "Error: $error\n" +
             "Respond again with ONLY a corrected ${format.displayName} document."
 
-    fun targetedCorrection(missingRequired: List<String>, fields: List<FieldReport>): String = buildString {
+    fun targetedCorrection(missingRequired: List<String>, fields: List<FieldReport>, format: OutputFormat): String = buildString {
         if (missingRequired.isNotEmpty()) {
             append("You marked these required fields as missing: ${missingRequired.joinToString()}. ")
             append("Read the source again. If it states them, give the exact quote and the value. ")
@@ -42,6 +46,6 @@ internal object PromptTemplates {
             append("and the value null if the source does not state it.\n")
         }
 
-        append("Respond again with ONLY the complete JSON document.")
+        append("Respond again with ONLY the complete ${format.displayName} document.")
     }
 }
