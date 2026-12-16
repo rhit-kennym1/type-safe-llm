@@ -37,11 +37,18 @@ gemini = [
     "httpx>=0.27,<1",
 ]
 
-# Browser demo UI (same flow and styling as the Kotlin demo)
+# Anthropic Claude provider support (official SDK)
+anthropic = [
+    "anthropic>=2.21,<3",
+]
+
+# Browser demo UI (same flow and styling as the Kotlin demo).
+# Includes every hosted provider so Ollama, Gemini and Claude all work.
 demo = [
     "fastapi>=0.115,<1",
     "uvicorn>=0.30,<1",
     "httpx>=0.27,<1",
+    "anthropic>=2.21,<3",
 ]
 
 # Development and testing tools
@@ -49,6 +56,7 @@ dev = [
     "pytest>=8.0,<9.0",
     "pytest-asyncio>=0.24,<2.0",
     "httpx>=0.27,<1",
+    "anthropic>=2.21,<3",
 ]
 
 
@@ -61,7 +69,8 @@ include = ["typedllm*", "demo_ui*"]
 testpaths = ["tests"]
 pythonpath = ["."]
 asyncio_mode = "auto"
-addopts = "-ra"
+# importlib mode: tests/unit and tests/integration share some file names.
+addopts = "-ra --import-mode=importlib"
 
 [project.scripts]
 typedllm-demo = "demo_ui.app:main"

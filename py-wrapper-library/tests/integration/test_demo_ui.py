@@ -74,3 +74,177 @@ def test_live_models_match_kotlin_demo_choices():
     assert response.status_code == 200
     models = response.json()
     assert [model["id"] for model in models] == ["prompt-only", "enforced"]
+
+
+_PROVIDER_ENV = (
+    "GEMINI_API_KEY", "GOOGLE_API_KEY", "GEMINI_MODEL",
+    "ANTHROPIC_API_KEY", "CLAUDE_MODEL",
+    "OPENAI_API_KEY", "OPENAI_MODEL",
+)
+
+
+def _clear_provider_env(monkeypatch):
+    for name in _PROVIDER_ENV:
+        monkeypatch.delenv(name, raising=False)
+
+
+def test_environment_without_keys_lists_only_local_models(monkeypatch):
+    _clear_provider_env(monkeypatch)
+    ids = [m.id for m in LiveConfig.from_environment().models]
+    assert ids == ["prompt-only", "enforced"]
+
+
+def test_environment_with_keys_adds_gemini_then_claude(monkeypatch):
+    _clear_provider_env(monkeypatch)
+    monkeypatch.setenv("GEMINI_API_KEY", "g-test")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "a-test")
+    live = LiveConfig.from_environment()
+    assert [m.id for m in live.models] == [
+        "prompt-only", "enforced",
+        "gemini-prompt-only", "gemini-enforced",
+        "claude-prompt-only", "claude-enforced",
+    ]
+    claude = {m.id: m for m in live.models}["claude-enforced"]
+    assert claude.backend == "anthropic"
+    assert claude.model == "claude-opus-5-5"
+    assert claude.enforce_schema is True
+
+
+def test_claude_model_env_enables_claude_without_a_key(monkeypatch):
+    _clear_provider_env(monkeypatch)
+    monkeypatch.setenv("CLAUDE_MODEL", "claude-haiku-5-5")
+    models = {m.id: m for m in LiveConfig.from_environment().models}
+    assert models["claude-prompt-only"].model == "claude-haiku-5-5"
+
+
+def test_google_api_key_also_enables_gemini(monkeypatch):
+    _clear_provider_env(monkeypatch)
+    monkeypatch.setenv("GOOGLE_API_KEY", "g-test")
+    ids = [m.id for m in LiveConfig.from_environment().models]
+    assert "gemini-enforced" in ids
+
+
+def test_live_models_endpoint_never_returns_keys(monkeypatch):
+    _clear_provider_env(monkeypatch)
+    monkeypatch.setenv("GEMINI_API_KEY", "g-secret-value")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "a-secret-value")
+    response = TestClient(create_app(LiveConfig.from_environment())).get("/api/live/models")
+    assert response.status_code == 200
+    assert "secret-value" not in response.text
+
+
+def test_live_run_with_claude_end_to_end(monkeypatch):
+    import json
+
+    import pytest
+
+    anthropic = pytest.importorskip("anthropic")
+    httpx2 = pytest.importorskip("httpx2")
+    from typedllm.providers.anthropic import AnthropicProvider
+
+    sent = {}
+
+    def handler(request):
+        sent["body"] = json.loads(request.content)
+        answer = '{"title":"capstone sync","date":"friday oct 30","location":"moench hall F-217","attendees":["dana","luis","priya"]}'
+        return httpx2.Response(200, json={
+            "id": "msg_test", "type": "message", "role": "assistant", "model": "claude-opus-5-5",
+            "content": [{"type": "text", "text": answer}],
+            "stop_reason": "end_turn", "stop_sequence": None,
+            "usage": {"input_tokens": 100, "output_tokens": 40},
+        })
+
+    mock_client = anthropic.AsyncAnthropic(
+        api_key="test", max_retries=0,
+        http_client=anthropic.DefaultAsyncHttpxClient(transport=httpx2.MockTransport(handler)),
+    )
+
+    _clear_provider_env(monkeypatch)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    live = LiveConfig.from_environment()
+
+    def provider_for(model):
+        return AnthropicProvider(model.model, client=mock_client, native_structured_output=model.enforce_schema)
+
+    monkeypatch.setattr(LiveConfig, "provider_for", lambda self, model: provider_for(model))
+    response = TestClient(create_app(live)).post(
+        "/api/live/run",
+        json={"prompt": "Extract the event: capstone sync friday", "modelId": "claude-enforced", "targetId": "event"},
+    )
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["outcome"]["type"] == "success"
+    assert result["model"] == "claude-opus-5-5"
+    assert result["enforced"] is True
+    assert sent["body"]["output_config"]["format"]["type"] == "json_schema"
+
+
+def test_openai_key_adds_openai_choices_last(monkeypatch):
+    _clear_provider_env(monkeypatch)
+    monkeypatch.setenv("GEMINI_API_KEY", "g-test")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "a-test")
+    monkeypatch.setenv("OPENAI_API_KEY", "o-test")
+    live = LiveConfig.from_environment()
+    assert [m.id for m in live.models][-2:] == ["openai-prompt-only", "openai-enforced"]
+    enforced = {m.id: m for m in live.models}["openai-enforced"]
+    assert (enforced.backend, enforced.model, enforced.enforce_schema) == ("openai", "gpt-5-mini", True)
+
+    monkeypatch.setenv("OPENAI_MODEL", "gpt-custom")
+    assert {m.id: m for m in LiveConfig.from_environment().models}["openai-prompt-only"].model == "gpt-custom"
+
+
+def test_openai_provider_for_uses_openai_endpoint_and_key(monkeypatch):
+    _clear_provider_env(monkeypatch)
+    monkeypatch.setenv("OPENAI_API_KEY", "o-test")
+    live = LiveConfig.from_environment()
+    models = {m.id: m for m in live.models}
+    enforced = live.provider_for(models["openai-enforced"])
+    prompt_only = live.provider_for(models["openai-prompt-only"])
+    assert enforced._url == "https://api.openai.com/v1/chat/completions"
+    assert enforced._headers["Authorization"] == "Bearer o-test"
+    assert enforced.provider_name == "openai"
+    assert enforced.response_format == "json_schema"
+    assert prompt_only.response_format is None
+
+
+def test_live_run_with_openai_end_to_end(monkeypatch):
+    import json
+
+    import httpx
+
+    from typedllm.providers.openai import OpenAICompatibleProvider
+
+    sent = {}
+
+    def handler(request):
+        sent["auth"] = request.headers["authorization"]
+        sent["body"] = json.loads(request.content)
+        answer = '{"title":"capstone sync","date":"friday oct 30","location":null,"attendees":["dana","luis","priya"]}'
+        return httpx.Response(200, json={
+            "model": "gpt-5-mini-2026",
+            "choices": [{"message": {"role": "assistant", "content": answer}}],
+            "usage": {"prompt_tokens": 90, "completion_tokens": 30},
+        })
+
+    _clear_provider_env(monkeypatch)
+    monkeypatch.setenv("OPENAI_API_KEY", "o-test")
+    live = LiveConfig.from_environment()
+
+    def provider_for(self, model):
+        return OpenAICompatibleProvider(
+            model.model, api_key="o-test",
+            response_format="json_schema" if model.enforce_schema else None,
+            client=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+        )
+
+    monkeypatch.setattr(LiveConfig, "provider_for", provider_for)
+    response = TestClient(create_app(live)).post(
+        "/api/live/run",
+        json={"prompt": "Extract the event: capstone sync friday", "modelId": "openai-enforced", "targetId": "event"},
+    )
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["outcome"]["type"] == "success"
+    assert result["model"] == "gpt-5-mini"
+    assert sent["auth"] == "Bearer o-test"
+    assert sent["body"]["response_format"]["json_schema"]["strict"] is True

@@ -8,6 +8,8 @@ from ..errors import ProviderError, RateLimitError
 from .base import Message, ProviderResponse
 from .schema_adapters import adapt_openai_schema
 
+DEFAULT_MODEL = "gpt-5-mini"
+
 ResponseFormat = Literal["json_schema", "json_object"] | None
 
 class OpenAICompatibleProvider:
@@ -88,6 +90,11 @@ class OpenAICompatibleProvider:
             output_tokens=usage.get("completion_tokens"),
         )
 
+    @classmethod
+    def from_environment(cls, model: str | None = None, **kwargs: Any) -> "OpenAICompatibleProvider":
+        """Build from ``OPENAI_MODEL`` (default ``gpt-5-mini``) and ``OPENAI_API_KEY``."""
+        return cls(model or os.getenv("OPENAI_MODEL") or DEFAULT_MODEL, **kwargs)
+
 
 def retry_after_seconds(headers: Mapping[str, str]) -> float | None:
     lowered = {key.lower(): value for key, value in headers.items()}
@@ -106,4 +113,4 @@ def _snippet(response: httpx.Response, limit: int = 300) -> str:
     text = response.text.strip()
     return text if len(text) <= limit else text[:limit] + "..."
 
-__all__ = ["OpenAICompatibleProvider", "retry_after_seconds"]
+__all__ = ["DEFAULT_MODEL", "OpenAICompatibleProvider", "retry_after_seconds"]
