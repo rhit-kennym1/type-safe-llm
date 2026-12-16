@@ -2,12 +2,18 @@
 from .benchmark import BenchmarkResult, DocumentTiming, run_concurrent, run_sequential
 from .client import TypedLLM
 from .config import GenerationConfig
-from .core.chunking import DocumentChunk, chunk_document, estimate_tokens
+from .core.chunking import ChunkConflict, DocumentChunk, chunk_document, estimate_tokens
 from .errors import (
-    DuplicateJsonKeyError, InvalidSchemaError, OutputParsingError, ProviderError,
-    RateLimitError, TypedLLMError, TypedOutputError,
+    ChunkedOutputError,
+    DuplicateJsonKeyError,
+    InvalidSchemaError,
+    OutputParsingError,
+    ProviderError,
+    TypedLLMError,
+    TypedOutputError,
 )
 from .models.attempt import Attempt
+from .models.chunked import ChunkedResult
 from .models.request import GenerateRequest
 from .models.result import GenerateResult
 from .providers.base import Message, Provider, ProviderResponse
@@ -21,12 +27,25 @@ from .safeguards import (
 from .typed import TypedModel, schema_for_type
 
 __all__ = [
-    "Attempt", "BenchmarkResult", "CachingProvider", "DocumentChunk", "DocumentTiming",
-    "DuplicateJsonKeyError", "ExtractionComplete", "ExtractionFailed", "ExtractionIncomplete",
-    "ExtractionResult", "ExtractionUngrounded", "FakeProvider", "FieldReport", "FieldStatus",
-    "GenerateRequest", "GenerateResult", "GenerationConfig", "InvalidSchemaError", "Message",
-    "OutputParsingError", "Provider", "ProviderError", "ProviderResponse", "RateLimitError",
-    "RateLimitedProvider", "Safeguards", "TypedLLM", "TypedLLMError", "TypedModel",
-    "TypedOutputError", "chunk_document", "estimate_tokens", "run_concurrent", "run_sequential",
-    "schema_for_type",
+    "Attempt",
+    "ChunkConflict",
+    "ChunkedOutputError",
+    "ChunkedResult",
+    "DuplicateJsonKeyError",
+    "DocumentChunk",
+    "FakeProvider",
+    "GenerateRequest",
+    "GenerateResult",
+    "GenerationConfig",
+    "InvalidSchemaError",
+    "Message",
+    "OutputParsingError",
+    "ProviderError",
+    "Provider",
+    "ProviderResponse",
+    "TypedLLM",
+    "TypedLLMError",
+    "TypedOutputError",
+    "chunk_document",
+    "estimate_tokens",
 ]
