@@ -130,3 +130,17 @@ def test_missing_api_key_is_reported(monkeypatch):
 )
 def test_retry_after_header_parsing(headers, expected):
     assert retry_after_seconds(headers) == expected
+
+
+def test_from_environment_reads_openai_model(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    monkeypatch.setenv("OPENAI_MODEL", "gpt-custom")
+    assert OpenAICompatibleProvider.from_environment().model == "gpt-custom"
+    monkeypatch.delenv("OPENAI_MODEL")
+    assert OpenAICompatibleProvider.from_environment().model == "gpt-5-mini"
+
+
+def test_missing_openai_key_is_clear_error(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    with pytest.raises(ValueError, match="OPENAI_API_KEY"):
+        OpenAICompatibleProvider("gpt-test")

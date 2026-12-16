@@ -1,4 +1,4 @@
-﻿.venv/
+.venv/
 __pycache__/
 *.pyc
 
@@ -7,3 +7,10 @@ __pycache__/
 .gradle/
 build/
 bin/
+
+# Secrets: never commit API keys
+.env
+.env.*
+!.env.example
+*.key
+*.pem

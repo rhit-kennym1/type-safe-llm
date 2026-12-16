@@ -59,3 +59,35 @@ async def test_gemini_prompt_block_is_provider_error():
     provider=provider_with(lambda req:httpx.Response(200,json={"promptFeedback":{"blockReason":"SAFETY"},"candidates":[]}))
     with pytest.raises(ProviderError, match="blocked the prompt"):
         await provider.complete([Message("user","x")])
+
+
+def test_gemini_google_api_key_fallback(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("GOOGLE_API_KEY", "g")
+    assert GeminiProvider("gemini-test")._headers["x-goog-api-key"] == "g"
+
+
+def test_gemini_missing_key_is_clear_error(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    with pytest.raises(ValueError, match="GEMINI_API_KEY"):
+        GeminiProvider("gemini-test")
+
+
+def test_gemini_from_environment_reads_model(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "g")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-custom")
+    assert GeminiProvider.from_environment().model == "gemini-custom"
+    monkeypatch.delenv("GEMINI_MODEL")
+    assert GeminiProvider.from_environment().model == "gemini-3.1-flash-lite"
+
+
+@pytest.mark.asyncio
+async def test_gemini_http_error_does_not_leak_key():
+    provider = GeminiProvider(
+        "gemini-test", api_key="super-secret",
+        client=httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(400, text="bad request"))),
+    )
+    with pytest.raises(ProviderError) as info:
+        await provider.complete([Message("user", "x")])
+    assert "super-secret" not in str(info.value)

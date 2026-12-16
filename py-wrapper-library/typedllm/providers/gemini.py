@@ -8,6 +8,7 @@ from ..errors import ProviderError, RateLimitError
 from .base import Message, ProviderResponse
 from .schema_adapters import adapt_gemini_schema
 
+DEFAULT_MODEL = "gemini-3.1-flash-lite"
 _BLOCKING_FINISH_REASONS = {"SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII"}
 
 class GeminiProvider:
@@ -27,9 +28,11 @@ class GeminiProvider:
         client: httpx.AsyncClient | None = None,
     ) -> None:
         if not model.strip(): raise ValueError("model must not be empty")
-        key = api_key if api_key is not None else os.getenv(api_key_env)
+        key = api_key if api_key is not None else (os.getenv(api_key_env) or os.getenv("GOOGLE_API_KEY"))
         if not key:
-            raise ValueError(f"No API key: pass api_key or set the {api_key_env} environment variable")
+            raise ValueError(
+                f"No API key: pass api_key or set the {api_key_env} (or GOOGLE_API_KEY) environment variable"
+            )
         self.model = model
         self.native_structured_output = native_structured_output
         self.temperature = temperature
@@ -103,8 +106,9 @@ class GeminiProvider:
         )
 
     @classmethod
-    def from_environment(cls, model: str, **kwargs: Any) -> "GeminiProvider":
-        return cls(model, api_key_env="GEMINI_API_KEY", **kwargs)
+    def from_environment(cls, model: str | None = None, **kwargs: Any) -> "GeminiProvider":
+        """Build from ``GEMINI_MODEL`` (default ``gemini-3.1-flash-lite``) and ``GEMINI_API_KEY``."""
+        return cls(model or os.getenv("GEMINI_MODEL") or DEFAULT_MODEL, **kwargs)
 
 
 def _sum_optional(*values: Any) -> int | None:
@@ -123,4 +127,4 @@ def _snippet(response: httpx.Response, limit: int = 300) -> str:
     text = response.text.strip()
     return text if len(text) <= limit else text[:limit] + "..."
 
-__all__ = ["GeminiProvider"]
+__all__ = ["DEFAULT_MODEL", "GeminiProvider"]

@@ -91,6 +91,8 @@ class LiveConfig:
     api_key: str
     models: tuple[LiveModel, ...]
     gemini_api_key: str | None = None
+    anthropic_api_key: str | None = None
+    openai_api_key: str | None = None
 
     @classmethod
     def from_environment(cls) -> "LiveConfig":
@@ -112,10 +114,10 @@ class LiveConfig:
             ),
         )
 
-        gemini_key = os.getenv("GEMINI_API_KEY") or None
+        gemini_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or None
         gemini: tuple[LiveModel, ...] = ()
         if gemini_key:
-            gemini_model = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite")
+            gemini_model = os.getenv("GEMINI_MODEL") or "gemini-3.1-flash-lite"
             gemini = (
                 LiveModel(
                     id="gemini-prompt-only",
@@ -135,14 +137,93 @@ class LiveConfig:
                 ),
             )
 
+        # Claude shows up when a key is set, or when CLAUDE_MODEL is set
+        # explicitly (for people signed in with `ant auth login`, no key).
+        anthropic_key = os.getenv("ANTHROPIC_API_KEY") or None
+        claude_model = os.getenv("CLAUDE_MODEL") or None
+        claude: tuple[LiveModel, ...] = ()
+        if anthropic_key or claude_model:
+            claude_model = claude_model or "claude-opus-5-5"
+            claude = (
+                LiveModel(
+                    id="claude-prompt-only",
+                    label="Claude, asked nicely",
+                    description="Anthropic Messages API. Fields described in the prompt only.",
+                    model=claude_model,
+                    enforce_schema=False,
+                    backend="anthropic",
+                ),
+                LiveModel(
+                    id="claude-enforced",
+                    label="Claude, enforced",
+                    description="Anthropic Messages API with a JSON schema output format. Recursive types such as the comment thread fall back to the prompt, so answers are still checked.",
+                    model=claude_model,
+                    enforce_schema=True,
+                    backend="anthropic",
+                ),
+            )
+
+        openai_key = os.getenv("OPENAI_API_KEY") or None
+        openai: tuple[LiveModel, ...] = ()
+        if openai_key:
+            openai_model = os.getenv("OPENAI_MODEL") or "gpt-5-mini"
+            openai = (
+                LiveModel(
+                    id="openai-prompt-only",
+                    label="OpenAI, asked nicely",
+                    description="OpenAI Chat Completions API. Fields described in the prompt only.",
+                    model=openai_model,
+                    enforce_schema=False,
+                    backend="openai",
+                ),
+                LiveModel(
+                    id="openai-enforced",
+                    label="OpenAI, enforced",
+                    description="OpenAI Chat Completions API with a strict JSON schema response format. Free-form maps fall back to the prompt, so answers are still checked.",
+                    model=openai_model,
+                    enforce_schema=True,
+                    backend="openai",
+                ),
+            )
+
         return cls(
             base_url=os.getenv("LIVE_BASE_URL", "http://localhost:11434/v1"),
             api_key=os.getenv("LIVE_API_KEY", "ollama"),
-            models=local + gemini,
+            models=local + gemini + claude + openai,
             gemini_api_key=gemini_key,
+            anthropic_api_key=anthropic_key,
+            openai_api_key=openai_key,
         )
 
     def provider_for(self, model: LiveModel) -> Provider:
+        if model.backend == "anthropic":
+            # Imported here so the demo still runs without the anthropic extra.
+            try:
+                from typedllm.providers.anthropic import AnthropicProvider
+            except ImportError as exc:
+                raise ProviderError(
+                    'Claude support is not installed. Run: pip install -e ".[anthropic]"'
+                ) from exc
+
+            try:
+                return AnthropicProvider(
+                    model.model,
+                    api_key=self.anthropic_api_key,
+                    native_structured_output=model.enforce_schema,
+                    timeout=120.0,
+                )
+            except ValueError as exc:
+                raise ProviderError(str(exc)) from exc
+
+        if model.backend == "openai":
+            return OpenAICompatibleProvider(
+                model.model,
+                api_key=self.openai_api_key,
+                provider_name="openai",
+                response_format="json_schema" if model.enforce_schema else None,
+                timeout=120.0,
+            )
+
         if model.backend == "gemini":
             return GeminiProvider(
                 model.model,
