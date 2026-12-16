@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import re
+import time
 from enum import Enum
 from dataclasses import dataclass
 from typing import Any, Sequence
@@ -43,6 +44,7 @@ from .models import (
     Order,
 )
 from .scenarios import SCENARIOS, Scenario
+from .usage_log import RunRecord, UsageLog, now_utc
 
 MAX_ATTEMPTS = 3
 SCENARIO_INSTRUCTION = "Pull the structured data out of this message:"
@@ -195,6 +197,11 @@ class LiveConfig:
             openai_api_key=openai_key,
         )
 
+    def provider_label(self, model: LiveModel) -> str:
+        if model.backend in ("gemini", "anthropic", "openai"):
+            return model.backend
+        return "ollama" if "localhost:11434" in self.base_url else "openai-compatible"
+
     def provider_for(self, model: LiveModel) -> Provider:
         if model.backend == "anthropic":
             # Imported here so the demo still runs without the anthropic extra.
@@ -281,6 +288,7 @@ class TargetEntry:
         safeguards: Safeguards | None = None,
     ) -> dict[str, Any]:
         safeguards = safeguards or Safeguards()
+        started = time.perf_counter()
         recorder = RecordingProvider(provider)
         llm = TypedLLM(
             recorder,
@@ -292,6 +300,7 @@ class TargetEntry:
             source=prompt,
             safeguards=safeguards,
         )
+        wall_ms = round((time.perf_counter() - started) * 1000)
 
         if isinstance(extraction, ExtractionComplete):
             outcome = {"type": "success", "value": _jsonable(extraction.value)}
@@ -346,6 +355,7 @@ class TargetEntry:
                 for field in extraction.fields
             ],
             "crossCheck": cross_check_view,
+            "usage": _usage_view(extraction, wall_ms),
         }
 
 
@@ -354,8 +364,10 @@ class DemoService:
         self,
         live: LiveConfig | None = None,
         scenarios: tuple[Scenario, ...] = SCENARIOS,
+        usage_log: UsageLog | None = None,
     ) -> None:
         self.live = live or LiveConfig.from_environment()
+        self.usage_log = usage_log or UsageLog()
         self._scenarios = scenarios
         self._targets = (
             TargetEntry(
@@ -431,9 +443,11 @@ class DemoService:
         model = next((m for m in self.live.models if m.id == model_id), None)
         if target is None or model is None:
             return None
-        provider = self.live.provider_for(model)
+        started = time.perf_counter()
+        provider = None
         try:
-            return await target.run(
+            provider = self.live.provider_for(model)
+            result = await target.run(
                 provider,
                 output_format="json",
                 prompt=prompt,
@@ -442,10 +456,59 @@ class DemoService:
                 enforced=model.enforce_schema,
                 safeguards=safeguards,
             )
+        except ProviderError:
+            # Record failed calls too, so the log shows how often each model errors.
+            self._record(model, target, "error", 0, None, None, 0,
+                         round((time.perf_counter() - started) * 1000))
+            raise
         finally:
             closer = getattr(provider, "aclose", None)
             if closer is not None:
                 await closer()
+
+        usage = result["usage"]
+        self._record(model, target, result["outcome"]["type"], usage["calls"],
+                     usage["inputTokens"], usage["outputTokens"], usage["modelMs"], usage["wallMs"])
+        return result
+
+    def _record(self, model: LiveModel, target: TargetEntry, outcome: str, attempts: int,
+                input_tokens: int | None, output_tokens: int | None, model_ms: int, wall_ms: int) -> None:
+        try:
+            self.usage_log.record(RunRecord(
+                timestamp=now_utc(),
+                choice=model.id,
+                provider=self.live.provider_label(model),
+                model=model.model,
+                mode="enforced" if model.enforce_schema else "prompt only",
+                target=target.id,
+                outcome=outcome,
+                attempts=attempts,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                model_ms=model_ms,
+                wall_ms=wall_ms,
+            ))
+        except OSError:
+            pass  # a full disk or locked file must not break the demo run
+
+
+def _usage_view(extraction: Any, wall_ms: int) -> dict[str, Any]:
+    """Totals over every model call in the run, cross-check included."""
+    calls = list(extraction.attempts)
+    if extraction.cross_check is not None:
+        calls.append(extraction.cross_check)
+    inputs = [c.input_tokens for c in calls if c.input_tokens is not None]
+    outputs = [c.output_tokens for c in calls if c.output_tokens is not None]
+    return {
+        "calls": len(calls),
+        "inputTokens": sum(inputs) if inputs else None,
+        "outputTokens": sum(outputs) if outputs else None,
+        "modelMs": round(sum(
+            c.provider_duration_ms if c.provider_duration_ms is not None else c.duration_ms
+            for c in calls
+        )),
+        "wallMs": wall_ms,
+    }
 
 
 def _safeguards_view(safeguards: Safeguards) -> dict[str, bool]:

@@ -404,3 +404,9 @@ h2 {
 
 .attempt.crosscheck { border-left-color: var(--accent); }
 
+/* run totals and usage log */
+.run-usage { margin-top: 0.75rem; font-size: 0.9rem; color: var(--muted); }
+.usage table { background: var(--panel); border: 1px solid var(--line); font-size: 0.9rem; }
+.usage td, .usage th { padding: 0.45rem 0.7rem; white-space: nowrap; }
+.usage-actions { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-top: 0.75rem; }
+.usage-actions button { width: auto; margin: 0; padding: 0.3rem 0.8rem; font-size: 0.85rem; }

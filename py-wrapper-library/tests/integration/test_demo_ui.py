@@ -248,3 +248,88 @@ def test_live_run_with_openai_end_to_end(monkeypatch):
     assert result["model"] == "gpt-5-mini"
     assert sent["auth"] == "Bearer o-test"
     assert sent["body"]["response_format"]["json_schema"]["strict"] is True
+
+
+def _fake_openai_live(monkeypatch, handler):
+    import httpx
+
+    from typedllm.providers.openai import OpenAICompatibleProvider
+
+    _clear_provider_env(monkeypatch)
+    monkeypatch.setenv("OPENAI_API_KEY", "o-test")
+    live = LiveConfig.from_environment()
+
+    def provider_for(self, model):
+        return OpenAICompatibleProvider(
+            model.model, api_key="o-test",
+            response_format="json_schema" if model.enforce_schema else None,
+            client=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+        )
+
+    monkeypatch.setattr(LiveConfig, "provider_for", provider_for)
+    return TestClient(create_app(live))
+
+
+def test_live_run_reports_usage_and_logs_it(monkeypatch):
+    import httpx
+
+    answers = iter([
+        '{"title": "sync"}',  # missing fields: rejected, retried
+        '{"title":"sync","date":"fri","location":null,"attendees":["dana"]}',
+    ])
+
+    def handler(request):
+        return httpx.Response(200, json={
+            "model": "gpt-5-mini",
+            "choices": [{"message": {"role": "assistant", "content": next(answers)}}],
+            "usage": {"prompt_tokens": 100, "completion_tokens": 10},
+        })
+
+    client = _fake_openai_live(monkeypatch, handler)
+    assert client.get("/api/usage").json()["summary"] == []
+
+    result = client.post(
+        "/api/live/run",
+        json={"prompt": "sync friday with dana", "modelId": "openai-enforced", "targetId": "event"},
+    ).json()
+    usage = result["usage"]
+    assert usage["calls"] == 2
+    assert (usage["inputTokens"], usage["outputTokens"]) == (200, 20)
+    assert usage["wallMs"] >= usage["modelMs"] >= 0
+
+    logged = client.get("/api/usage").json()
+    row = logged["summary"][0]
+    assert (row["provider"], row["model"], row["mode"], row["runs"]) == ("openai", "gpt-5-mini", "enforced", 1)
+    assert row["totalTokens"] == 220
+    assert logged["recent"][0]["outcome"] == "success"
+    assert "sync friday" not in client.get("/api/usage/runs.csv").text  # prompts are never stored
+
+    report = client.get("/api/usage/report.md")
+    assert report.status_code == 200
+    assert "| openai | `gpt-5-mini` | enforced | 1 | 100% | 2.0 | 200 | 20 | 220 |" in report.text
+
+    assert client.post("/api/usage/reset").json()["summary"] == []
+
+
+def test_provider_errors_are_logged(monkeypatch):
+    import httpx
+
+    client = _fake_openai_live(monkeypatch, lambda request: httpx.Response(401, text="bad key"))
+    response = client.post(
+        "/api/live/run",
+        json={"prompt": "x", "modelId": "openai-prompt-only", "targetId": "event"},
+    )
+    assert response.status_code == 502
+    recent = client.get("/api/usage").json()["recent"]
+    assert recent[0]["outcome"] == "error" and recent[0]["mode"] == "prompt only"
+
+
+def test_scripted_examples_are_not_logged():
+    c = client()
+    c.post("/api/scenarios/self-correction/run")
+    assert c.get("/api/usage").json()["summary"] == []
+
+
+def test_page_has_usage_section():
+    html = client().get("/").text
+    assert "Usage by model" in html and "/api/usage/report.md" in html

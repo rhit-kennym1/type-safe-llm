@@ -31,7 +31,7 @@
         <fieldset id="live-target-list"></fieldset>
         <h2>Model</h2>
         <fieldset id="live-model-list"></fieldset>
-        <p class="hint">"Asked nicely" and "Enforced" run on this computer with Ollama: free, no account needed. Gemini choices appear when GEMINI_API_KEY is set.</p>
+        <p class="hint">"Asked nicely" and "Enforced" run on this computer with Ollama: free, no account needed. Gemini, Claude and OpenAI choices appear when GEMINI_API_KEY, ANTHROPIC_API_KEY or OPENAI_API_KEY is set.</p>
       </div>
       <div id="safeguard-controls" hidden>
         <h2>Safeguards</h2>
@@ -90,10 +90,29 @@
       <section class="step" aria-labelledby="step-result" aria-live="polite">
         <h2 id="step-result"><span class="step-number">6</span>What the program gets</h2>
         <div id="result" class="result"></div>
+        <p id="run-usage" class="run-usage" hidden></p>
         <div id="field-report-wrap" class="field-report" hidden>
           <h3>Field by field</h3>
           <div class="table-wrap"><table><thead><tr><th>Field</th><th>Library says</th><th>Value</th><th>Quote</th><th>Why</th></tr></thead><tbody id="field-report"></tbody></table></div>
         </div>
+      </section>
+
+      <section id="usage-section" class="step" aria-labelledby="step-usage" hidden>
+        <h2 id="step-usage"><span class="step-number">7</span>Usage by model</h2>
+        <p class="hint">Every live run is saved with its tokens and runtime (no prompts or keys). Tokens are as reported by each provider; runtime covers the whole run, retries included.</p>
+        <p id="usage-empty" class="empty">No live runs yet. Run a model to start the log.</p>
+        <div id="usage-wrap" class="usage" hidden>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Provider</th><th>Model</th><th>Mode</th><th>Runs</th><th>Success</th><th>Avg tries</th><th>Avg tokens in</th><th>Avg tokens out</th><th>Total tokens</th><th>Avg runtime</th></tr></thead>
+            <tbody id="usage-rows"></tbody>
+          </table></div>
+        </div>
+        <p class="usage-actions">
+          <a href="/api/usage/report.md" download>Download report (Markdown)</a>
+          <a href="/api/usage/runs.csv" download>Download all runs (CSV)</a>
+          <button id="usage-reset" type="button" class="secondary outline">Clear log</button>
+        </p>
+        <p id="usage-location" class="hint"></p>
       </section>
     </div>
   </main>
