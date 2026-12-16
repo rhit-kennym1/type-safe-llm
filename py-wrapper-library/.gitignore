@@ -96,3 +96,7 @@ tmp/
 temp/
 *.tmp
 *.bak
+# HPC deployment
+.venv-hpc/
+deploy/hpc/hpc.env
+logs/
