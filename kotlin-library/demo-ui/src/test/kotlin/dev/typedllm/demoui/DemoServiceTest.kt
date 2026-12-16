@@ -100,9 +100,69 @@ class DemoServiceTest {
     @Test
     fun `every class has a starting prompt and a class name for the page`() {
         val targets = service().targets()
-        assertEquals(listOf("event", "contract", "thread", "order"), targets.map { it.id })
+        assertEquals(listOf("event", "contract", "thread", "order", "expense", "expenses"), targets.map { it.id })
         assertTrue(targets.all { it.livePrompt.isNotBlank() })
-        assertEquals(listOf("Event", "Contract", "CommentNode", "Order"), targets.map { it.className })
+        assertEquals(listOf("Event", "Contract", "CommentNode", "Order", "Expense", "List<Expense>"), targets.map { it.className })
+    }
+
+    @Test
+    fun `each class lists the formats that can hold it`() {
+        val formats = service().targets().associate { it.id to it.formats }
+        assertEquals(listOf("json", "yaml", "xml"), formats["event"])
+        assertEquals(listOf("json", "yaml", "xml"), formats["order"])
+        assertEquals(listOf("json", "yaml", "xml", "csv"), formats["expense"])
+        assertEquals(listOf("json", "yaml", "xml", "csv"), formats["expenses"])
+        assertEquals(listOf("json", "yaml", "xml", "csv"), service().liveFormats().map { it.id })
+    }
+
+    @Test
+    fun `a live run in XML asks for XML, can't enforce a schema, and decodes the answer`() = runBlocking {
+        replies += "<result><title>Capstone sync</title><date>friday oct 30</date><attendees><item>dana</item><item>luis</item></attendees></result>"
+
+        val result = service().runLive("Extract the event.\n\nsync friday oct 30, dana and luis", "enforced", "event", formatId = "xml")!!
+
+        assertEquals("XML", result.format)
+        assertFalse(result.enforced, "providers can only enforce JSON")
+        assertFalse("response_format" in requests.single(), "no JSON schema is sent for an XML answer")
+        assertTrue(messagesOf(requests.single()).first().second.contains("Write the answer as XML"))
+        val outcome = assertIs<Outcome.Success>(result.outcome)
+        assertEquals("[\"dana\",\"luis\"]", outcome.value.jsonObject.getValue("attendees").toString())
+    }
+
+    @Test
+    fun `a live run in CSV retries a broken row and decodes a list of expenses`() = runBlocking {
+        replies += "date,merchant,amount,category\nnov 10,Amtrak,38.50,TRAVEL,extra"
+        replies += "date,merchant,amount,category\nnov 10,Amtrak,38.50,TRAVEL\nnov 11,Lou's,31.90,FOOD"
+
+        val result = service().runLive("List every expense.\n\n...", "prompt-only", "expenses", formatId = "csv")!!
+
+        assertEquals("CSV", result.format)
+        assertEquals(listOf(false, true), result.attempts.map { it.accepted })
+        assertEquals("A CSV row has the wrong number of values", result.attempts[0].problem)
+        assertTrue(result.attempts[1].sent[1].content.contains("CSV line 2 has 5 values"), "the exact error goes back to the model")
+        val outcome = assertIs<Outcome.Success>(result.outcome)
+        assertEquals(2, outcome.value.jsonArray.size)
+    }
+
+    @Test
+    fun `safeguards work in XML too`() = runBlocking {
+        val prompt = "Extract the event.\n\nLunch with dana and luis, place TBD"
+        replies += "<result><title><quote>Lunch</quote><value>Lunch</value></title><date><quote></quote><value/></date>" +
+            "<location><quote></quote><value/></location><attendees><quote>dana and luis</quote><value><item>dana</item><item>luis</item></value></attendees></result>"
+
+        val result = service().runLive(prompt, "prompt-only", "event", SafeguardsView(allowMissing = true, requireEvidence = true), "xml")!!
+
+        assertEquals(listOf("date"), assertIs<Outcome.Incomplete>(result.outcome).missing)
+        assertEquals("found", result.fields.first { it.name == "attendees" }.status)
+    }
+
+    @Test
+    fun `a format that can't hold the class is refused before the model is called`() = runBlocking {
+        val e = runCatching { service().runLive("lunch friday?", "enforced", "event", formatId = "csv") }.exceptionOrNull()
+        assertIs<dev.typedllm.UnsupportedTypeException>(e)
+        assertTrue(e.message!!.contains("`Event.attendees` is a list"))
+        assertNull(service().runLive("hi", "enforced", "event", formatId = "toml"))
+        assertTrue(requests.isEmpty())
     }
 
     @Test

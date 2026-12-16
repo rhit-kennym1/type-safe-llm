@@ -10,7 +10,11 @@ import kotlinx.serialization.descriptors.StructureKind
 @OptIn(ExperimentalSerializationApi::class)
 internal object FieldDescriber {
 
+    /** For a list of records (`List<Expense>`), describes the fields of one entry. */
     fun describe(descriptor: SerialDescriptor): List<FieldView> =
+        if (descriptor.kind == StructureKind.LIST) describe(descriptor.getElementDescriptor(0)) else fieldsOf(descriptor)
+
+    private fun fieldsOf(descriptor: SerialDescriptor): List<FieldView> =
         (0 until descriptor.elementsCount).map { i ->
             FieldView(
                 name = descriptor.getElementName(i),

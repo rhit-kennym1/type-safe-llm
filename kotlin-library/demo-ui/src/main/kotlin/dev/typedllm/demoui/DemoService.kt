@@ -13,6 +13,7 @@ import dev.typedllm.SchemaGenerator
 import dev.typedllm.TypedLLM
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 
@@ -38,6 +39,26 @@ private class RecordingProvider(private val delegate: Provider) : Provider {
 
 internal fun SafeguardsView.toSafeguards() = Safeguards(allowMissing, requireEvidence, targetedRetry, crossCheck)
 
+/** The formats the Live tab offers, by the id the page sends. */
+internal object DemoFormats {
+    private val entries: List<Pair<FormatView, OutputFormat>> = listOf(
+        FormatView("json", "JSON", "Any class. The only format providers can enforce while the model writes.", nativeSchema = true) to OutputFormat.JSON,
+        FormatView("yaml", "YAML", "Any class. Checked by the library only.", nativeSchema = false) to OutputFormat.YAML,
+        FormatView("xml", "XML", "Any class without maps. Root <result>, one <item> per list entry. Checked by the library only.", nativeSchema = false) to OutputFormat.XML,
+        FormatView("csv", "CSV", "Flat records or lists of them only. A header row, then one row per record. Checked by the library only.", nativeSchema = false) to OutputFormat.CSV,
+    )
+    private val byId = entries.associate { (view, format) -> view.id to format }
+
+    val views: List<FormatView> = entries.map { it.first }
+
+    fun find(id: String): OutputFormat? = byId[id]
+
+    /** Ids of the formats that can represent [descriptor]. */
+    fun supporting(descriptor: SerialDescriptor): List<String> = entries
+        .filter { (_, format) -> runCatching { format.requireSupported(descriptor) }.isSuccess }
+        .map { it.first.id }
+}
+
 private fun FieldReport.toView() = FieldReportView(name, status.name.lowercase(), value, quote, note)
 
 /**
@@ -52,6 +73,8 @@ private class TargetEntry<T>(
     val note: String,
     val livePrompt: String,
     val serializer: KSerializer<T>,
+    /** Shown as llm.call<className>(prompt); defaults to the class's simple name. */
+    className: String = serializer.descriptor.serialName.substringAfterLast('.'),
 ) {
     val view: TargetType = TargetType(
         id = id,
@@ -61,7 +84,8 @@ private class TargetEntry<T>(
         schema = SchemaGenerator.generate(serializer.descriptor),
         note = note,
         livePrompt = livePrompt,
-        className = serializer.descriptor.serialName.substringAfterLast('.'),
+        className = className,
+        formats = DemoFormats.supporting(serializer.descriptor),
     )
 
     /**
@@ -92,7 +116,9 @@ private class TargetEntry<T>(
             val sent = recorder.requests.lastOrNull()?.messages.orEmpty().map { SentMessage(it.role.name.lowercase(), it.content) }
             cc.toView(sent).copy(check = if (cc.error != null) "Cross-check" else null)
         }
-        return RunResult(format.displayName, views, outcome, id, model, enforced, safeguards, extraction.fields.map { it.toView() }, crossCheck)
+        // Providers only enforce JSON: for other formats the schema goes into the prompt only, whatever the model setting.
+        val schemaEnforced = enforced && format.supportsNativeSchema
+        return RunResult(format.displayName, views, outcome, id, model, schemaEnforced, safeguards, extraction.fields.map { it.toView() }, crossCheck)
     }
 
     /** Messages request [index] added on top of the request before it. */
@@ -156,6 +182,23 @@ class DemoService(
             livePrompt = LivePrompts.ORDER,
             serializer = serializer<Order>(),
         ),
+        TargetEntry(
+            id = "expense",
+            displayName = "Expense",
+            source = EXPENSE_SOURCE,
+            note = "A flat record: text, a number and an enum, nothing nested. Every format can hold it, CSV included.",
+            livePrompt = LivePrompts.EXPENSE,
+            serializer = serializer<Expense>(),
+        ),
+        TargetEntry(
+            id = "expenses",
+            displayName = "Expense list",
+            source = EXPENSES_SOURCE,
+            note = "A list of flat records, the shape CSV is made for: one row per expense. Safeguards apply to single records, so they aren't used for a list.",
+            livePrompt = LivePrompts.EXPENSES,
+            serializer = serializer<List<Expense>>(),
+            className = "List<Expense>",
+        ),
     )
 
     private val targetsById: Map<String, TargetEntry<*>> = targetEntries.associateBy { it.id }
@@ -171,6 +214,10 @@ class DemoService(
 
     fun liveModels(): List<LiveModelSummary> = live.models.map(LiveModel::summary)
 
+    fun liveFormats(): List<FormatView> = DemoFormats.views
+
+    fun hasFormat(id: String): Boolean = DemoFormats.find(id) != null
+
     /** Returns null if no scenario has this id. */
     suspend fun runScenario(id: String): RunResult? {
         val scenario = scenarios.find { it.id == id } ?: return null
@@ -184,19 +231,22 @@ class DemoService(
     }
 
     /**
-     * Sends [prompt] unchanged as the user message and decodes into the chosen target, with the chosen safeguards.
-     * Returns null if the model or target is unknown.
-     * Provider failures surface as ProviderException.
+     * Sends [prompt] unchanged as the user message and decodes into the chosen target, in the chosen format,
+     * with the chosen safeguards. Returns null if the model, target or format is unknown.
+     * Provider failures surface as ProviderException. A format that can't hold the target (or the safeguards'
+     * quote-and-value wrapper) throws UnsupportedTypeException before the model is called.
      */
     suspend fun runLive(
         prompt: String,
         modelId: String,
         targetId: String,
         safeguards: SafeguardsView = SafeguardsView(),
+        formatId: String = "json",
     ): RunResult? {
         val entry = targetsById[targetId] ?: return null
         val model = live.models.find { it.id == modelId } ?: return null
-        return entry.run(live.providerFor(model), OutputFormat.JSON, prompt, MAX_ATTEMPTS, model.model, model.enforceSchema, safeguards)
+        val format = DemoFormats.find(formatId) ?: return null
+        return entry.run(live.providerFor(model), format, prompt, MAX_ATTEMPTS, model.model, model.enforceSchema, safeguards)
     }
 
     private companion object {
@@ -232,6 +282,19 @@ internal object LivePrompts {
             sam (replying to luis): agreed, the greens pop
           dana (replying to her own post): the sidebar feels cramped though
             priya (replying to that): could we collapse it on small screens?
+    """.trimIndent()
+
+    val EXPENSE = """
+        Extract the expense from this message.
+
+        grabbed lunch at Moe's on nov 12 for the team, came to 42.80 with tip. client meeting so it's billable
+    """.trimIndent()
+
+    val EXPENSES = """
+        List every expense in these notes.
+
+        trip notes - nov 10: train to chicago 38.50. nov 10: coffee at Intelligentsia, 6.25.
+        nov 11: printed posters at FedEx, 64.00 (for the capstone showcase, "final" version). nov 11: dinner at Lou's 31.90
     """.trimIndent()
 
     val ORDER = """

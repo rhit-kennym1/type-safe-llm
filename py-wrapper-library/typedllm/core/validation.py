@@ -17,6 +17,8 @@ class ValidationIssue:
     path: str
     message: str
     rule: str | None = None
+    # Structured form of ``path``: object keys and array indexes from the root.
+    location: tuple[str | int, ...] = ()
 
     def __str__(self) -> str:
         return f"{self.path}: {self.message}"
@@ -51,6 +53,7 @@ def validate_output(
             path=_format_path(error),
             message=error.message,
             rule=error.validator,
+            location=tuple(error.absolute_path),
         )
         for error in errors
     )

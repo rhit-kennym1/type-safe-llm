@@ -1,17 +1,4 @@
-"""Public developer-facing entry point.
-
-This should contain the TypedLLM class.
-
-Responsibilities:
-- accept a prompt + expected JSON Schema
-- accept user configuration
-- call the core pipeline
-- return a validated structured result
-
-Keep this file small.
-The implementation details belong in core/.
-"""
-
+"""Public developer-facing entry point."""
 from __future__ import annotations
 
 import asyncio
@@ -26,19 +13,27 @@ from .models.chunked import ChunkedResult
 from .models.request import GenerateRequest
 from .models.result import GenerateResult
 from .providers.base import Provider
+from .safeguards import ExtractionResult, Safeguards
+from .typed import schema_for_type
+
+T = TypeVar("T")
 
 
 class TypedLLM:
-    """Generate JSON that is validated against a caller-supplied JSON Schema."""
+    """Generate structured output validated by JSON Schema and Python types."""
 
     def __init__(
         self,
         provider: Provider,
         *,
         config: GenerationConfig | None = None,
+        safeguards: Safeguards | None = None,
+        on_attempt: AttemptCallback | None = None,
     ) -> None:
         self._config = config or GenerationConfig()
-        self._pipeline = GenerationPipeline(provider)
+        self._safeguards = safeguards or Safeguards()
+        self._pipeline = GenerationPipeline(provider, on_attempt)
+        self._extraction = ExtractionRunner(provider, on_attempt)
 
     async def generate(
         self,
@@ -46,13 +41,39 @@ class TypedLLM:
         schema: dict[str, Any],
         *,
         config: GenerationConfig | None = None,
-    ) -> GenerateResult:
-        """Generate and validate one structured response."""
+    ) -> GenerateResult[Any]:
+        return await self._pipeline.run(GenerateRequest(prompt, schema, config or self._config))
 
-        request = GenerateRequest(
+    async def generate_typed(
+        self,
+        prompt: str,
+        output_type: type[T] | Any,
+        *,
+        config: GenerationConfig | None = None,
+    ) -> GenerateResult[T]:
+        schema = schema_for_type(output_type)
+        return await self._pipeline.run(GenerateRequest(prompt, schema, config or self._config, output_type))
+
+    async def extract(
+        self,
+        prompt: str,
+        output_type: type[T] | Any,
+        *,
+        source: str | None = None,
+        safeguards: Safeguards | None = None,
+        config: GenerationConfig | None = None,
+    ) -> ExtractionResult[T]:
+        """Extract a typed value from source text with optional grounding safeguards."""
+        if not prompt.strip():
+            raise ValueError("prompt must not be empty")
+        actual_source = prompt if source is None else source
+        return await self._extraction.run(
             prompt=prompt,
-            schema=schema,
+            source=actual_source,
+            schema=schema_for_type(output_type),
+            output_type=output_type,
             config=config or self._config,
+            safeguards=safeguards or self._safeguards,
         )
         return await self._pipeline.run(request)
 

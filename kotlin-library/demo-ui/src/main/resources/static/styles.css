@@ -124,6 +124,8 @@ h2 {
 .option input { margin: 0.2rem 0 0; }
 .option-title { font-weight: 500; }
 .option small { grid-column: 2; color: var(--muted); line-height: 1.4; }
+.option:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }
+.option .unavailable { grid-column: 2; font-size: 0.8rem; color: var(--muted); font-style: italic; }
 
 .hint { font-size: 0.85rem; color: var(--muted); }
 

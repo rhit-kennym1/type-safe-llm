@@ -61,6 +61,40 @@ object Scenarios {
     private val EVENT_NO_DATE_YAML =
         EVENT_VALID_YAML.lines().filterNot { it.startsWith("date:") }.joinToString("\n")
 
+    private val EVENT_VALID_XML = """
+        <result>
+          <title>Lunch</title>
+          <date>Thursday 12:30</date>
+          <location>Moe's</location>
+          <attendees>
+            <item>Sam</item>
+            <item>Priya</item>
+          </attendees>
+        </result>
+    """.trimIndent()
+
+    /** An unclosed tag, then a missing date: a syntax error and a type error, both fixed by retrying. */
+    private val EVENT_UNCLOSED_XML = EVENT_VALID_XML.replace("<title>Lunch</title>", "<title>Lunch")
+    private val EVENT_NO_DATE_XML = EVENT_VALID_XML.lines().filterNot { "<date>" in it }.joinToString("\n")
+
+    // -------------------- EXPENSES (CSV) --------------------
+
+    private const val EXPENSES_MESSAGE = "nov 10 train to chicago 38.50, coffee 6.25. nov 11 posters at FedEx 64, dinner at Lou's 31.90"
+
+    private val EXPENSES_VALID_CSV = """
+        date,merchant,amount,category,note
+        nov 10,Amtrak,38.50,TRAVEL,train to chicago
+        nov 10,Intelligentsia,6.25,FOOD,coffee
+        nov 11,FedEx,64.00,SUPPLIES,"posters, capstone showcase"
+        nov 11,Lou's,31.90,FOOD,
+    """.trimIndent()
+
+    /** The comma inside the note isn't quoted, so that row has one value too many. */
+    private val EXPENSES_UNQUOTED_CSV = EXPENSES_VALID_CSV.replace("\"posters, capstone showcase\"", "posters, capstone showcase")
+
+    /** A number written as a word and a category that doesn't exist. */
+    private val EXPENSES_BAD_VALUES_CSV = EXPENSES_VALID_CSV.replace("6.25,FOOD", "six,COFFEE")
+
     // -------------------- THREAD (recursive) --------------------
 
     private const val THREAD_MESSAGE =
@@ -197,6 +231,24 @@ object Scenarios {
             message = EVENT_MESSAGE,
             modelAnswers = listOf(EVENT_NO_DATE_YAML, EVENT_VALID_YAML),
             targetId = "event",
+        ),
+        Scenario(
+            id = "xml",
+            title = "Same fields, as XML",
+            description = "The same event in XML: an unclosed tag, then a missing date, then a valid answer. Same checks as JSON.",
+            format = OutputFormat.XML,
+            message = EVENT_MESSAGE,
+            modelAnswers = listOf(EVENT_UNCLOSED_XML, EVENT_NO_DATE_XML, EVENT_VALID_XML),
+            targetId = "event",
+        ),
+        Scenario(
+            id = "csv",
+            title = "A list of expenses, as CSV",
+            description = "An unquoted comma breaks a row, then a word where a number belongs and an unknown category. Both go back to the model.",
+            format = OutputFormat.CSV,
+            message = EXPENSES_MESSAGE,
+            modelAnswers = listOf(EXPENSES_UNQUOTED_CSV, EXPENSES_BAD_VALUES_CSV, EXPENSES_VALID_CSV),
+            targetId = "expenses",
         ),
         Scenario(
             id = "never-partial",

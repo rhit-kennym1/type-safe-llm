@@ -47,6 +47,16 @@ class DemoApiTest {
     }
 
     @Test
+    fun `xml scenario fixes a syntax error and a missing field`() = testApplication {
+        val result = runScenario("xml").result()
+        assertEquals("XML", result.format)
+        assertEquals(listOf(false, false, true), result.attempts.map { it.accepted })
+        assertEquals("The XML is broken (a syntax error)", result.attempts[0].problem)
+        assertEquals("Missing the date", result.attempts[1].problem)
+        assertIs<Outcome.Success>(result.outcome)
+    }
+
+    @Test
     fun `never-partial returns a failure`() = testApplication {
         val result = runScenario("never-partial").result()
 
@@ -102,6 +112,40 @@ class DemoApiTest {
         val response = runLive("""{"prompt":"lunch friday?","modelId":"enforced","targetId":"spaceship"}""")
         assertEquals(HttpStatusCode.BadRequest, response.status)
         assertTrue(response.bodyAsText().contains("spaceship"))
+    }
+
+    @Test
+    fun `lists the formats the live tab offers`() = testApplication {
+        start()
+        val body = client.get("/api/live/formats").bodyAsText()
+        for (id in listOf("json", "yaml", "xml", "csv")) assertTrue(body.contains("\"id\":\"$id\""), id)
+    }
+
+    @Test
+    fun `live run with an unknown format is rejected`() = testApplication {
+        val response = runLive("""{"prompt":"lunch friday?","modelId":"enforced","targetId":"event","format":"toml"}""")
+        assertEquals(HttpStatusCode.BadRequest, response.status)
+        assertTrue(response.bodyAsText().contains("toml"))
+    }
+
+    @Test
+    fun `live run in a format that can't hold the class explains why, without calling the model`() = testApplication {
+        // The provider is unreachable, so a 400 (not a 502) proves the model was never called.
+        val response = runLive("""{"prompt":"lunch friday?","modelId":"enforced","targetId":"event","format":"csv"}""")
+        assertEquals(HttpStatusCode.BadRequest, response.status)
+        assertTrue(response.bodyAsText().contains("CSV can only represent flat records"))
+    }
+
+    @Test
+    fun `csv scenario fixes a broken row and bad values`() = testApplication {
+        val result = runScenario("csv").result()
+        assertEquals("CSV", result.format)
+        assertEquals(listOf(false, false, true), result.attempts.map { it.accepted })
+        assertEquals("A CSV row has the wrong number of values", result.attempts[0].problem)
+        assertTrue(result.attempts[1].error!!.contains("$[1].amount: expected a number, got the text \"six\""))
+        assertTrue(result.attempts[1].error!!.contains("$[1].category: the text \"COFFEE\" is not one of FOOD, TRAVEL, SUPPLIES, OTHER"))
+        assertEquals("The amount in entry 2 should be a number, but it's the text \"six\"", result.attempts[1].problem)
+        assertIs<Outcome.Success>(result.outcome)
     }
 
     @Test

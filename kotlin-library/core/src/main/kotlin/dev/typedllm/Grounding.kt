@@ -1,5 +1,10 @@
 package dev.typedllm
 
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.buildClassSerialDescriptor
+import kotlinx.serialization.descriptors.nullable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -36,7 +41,8 @@ internal data class Unwrapped(val plain: JsonObject, val fields: List<FieldRepor
 /**
  * Grounded extraction: asks the model for one small object per field (quote and value, plus a status when there are
  * no quotes) instead of the plain type, then turns the answer back into the plain type while checking each value against the source text.
- * Works on JSON Schema only, so nothing here depends on Kotlin types.
+ * Works on JSON Schema and parsed trees, so it doesn't depend on the output format: [envelopeDescriptor] lets
+ * each format parse the answer, and [unwrap] works on the result.
  * Applies to the top-level fields of an object type; nested objects are treated as one value each.
  */
 internal object Grounding {
@@ -125,12 +131,33 @@ internal object Grounding {
     private fun usesStatus(safeguards: Safeguards) = safeguards.allowMissing && !safeguards.requireEvidence
 
     /**
-     * Turns a grounded answer into plain JSON and a per-field report. Throws IllegalArgumentException for structural
-     * problems (not JSON, wrong shape), which the caller treats like any decode error and retries.
+     * The grounded answer's shape as a descriptor, so any format can parse it: one object per top-level field of
+     * [target], holding the keys the safeguards enable (as [envelope] does for the schema) and the field's own type
+     * as `value`. Every entry is optional here; [unwrap] decides what may be left out.
      */
-    fun unwrap(text: String, fields: List<PlanField>, source: String, safeguards: Safeguards): Unwrapped {
-        val root = StrictJson.parse(stripFences(text))
-        require(root is JsonObject) { "Expected a JSON object with one entry per field." }
+    @OptIn(ExperimentalSerializationApi::class)
+    fun envelopeDescriptor(target: SerialDescriptor, fields: List<PlanField>, safeguards: Safeguards): SerialDescriptor {
+        val name = TextValues.simpleName(target)
+        return buildClassSerialDescriptor("$name (grounded answer)") {
+            for (field in fields) {
+                val type = target.getElementDescriptor(target.getElementIndex(field.name))
+                val value = if (safeguards.allowMissing) type.nullable else type
+                val wrapper = buildClassSerialDescriptor("$name.${field.name} (grounded)") {
+                    if (safeguards.requireEvidence) element(QUOTE, String.serializer().descriptor)
+                    if (usesStatus(safeguards)) element(STATUS, String.serializer().descriptor)
+                    element(VALUE, value)
+                }
+                element(field.name, wrapper, isOptional = true)
+            }
+        }
+    }
+
+    /**
+     * Turns a parsed grounded answer into a plain tree and a per-field report. Throws IllegalArgumentException for
+     * structural problems (wrong shape), which the caller treats like any decode error and retries.
+     */
+    fun unwrap(root: JsonElement, fields: List<PlanField>, source: String, safeguards: Safeguards): Unwrapped {
+        require(root is JsonObject) { "Expected an object with one entry per field." }
         val unknown = root.keys - fields.map { it.name }.toSet()
         require(unknown.isEmpty()) { "Unknown field(s): ${unknown.joinToString()}. Only these fields are allowed: ${fields.joinToString { it.name }}." }
 

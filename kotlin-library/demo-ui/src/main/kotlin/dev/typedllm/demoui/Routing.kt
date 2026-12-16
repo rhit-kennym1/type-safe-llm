@@ -1,6 +1,7 @@
 package dev.typedllm.demoui
 
 import dev.typedllm.ProviderException
+import dev.typedllm.UnsupportedTypeException
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.http.content.staticResources
@@ -26,6 +27,7 @@ fun Application.configureRouting(service: DemoService) {
             }
 
             get("/live/models") { call.respond(service.liveModels()) }
+            get("/live/formats") { call.respond(service.liveFormats()) }
             post("/live/run") {
                 val request = call.receive<LiveRunRequest>()
                 if (request.prompt.isBlank() || request.prompt.length > MAX_PROMPT_CHARS) {
@@ -36,9 +38,16 @@ fun Application.configureRouting(service: DemoService) {
                     call.respond(HttpStatusCode.BadRequest, ApiError("Unknown class '${request.targetId}'."))
                     return@post
                 }
+                if (!service.hasFormat(request.format)) {
+                    call.respond(HttpStatusCode.BadRequest, ApiError("Unknown format '${request.format}'."))
+                    return@post
+                }
                 try {
-                    val result = service.runLive(request.prompt, request.modelId, request.targetId, request.safeguards)
+                    val result = service.runLive(request.prompt, request.modelId, request.targetId, request.safeguards, request.format)
                     if (result == null) call.respond(HttpStatusCode.NotFound) else call.respond(result)
+                } catch (e: UnsupportedTypeException) {
+                    // The format can't hold this class (CSV and nested data): refused before any model call.
+                    call.respond(HttpStatusCode.BadRequest, ApiError(e.message ?: "This format can't represent that class."))
                 } catch (e: ProviderException) {
                     call.respond(HttpStatusCode.BadGateway, ApiError(e.message ?: "The model provider failed."))
                 }

@@ -1,6 +1,7 @@
 package dev.typedllm
 
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
@@ -22,18 +23,21 @@ internal class ExtractionRunner(
     ): Extraction<T> {
         val schema = SchemaGenerator.generate(serializer.descriptor)
         val fields = Grounding.fields(schema)
-        val grounded = safeguards.grounded && fields != null && format == OutputFormat.JSON
+        val grounded = safeguards.grounded && fields != null
         val modelSchema = if (grounded) Grounding.envelope(schema, fields!!, safeguards) else schema
+        // The shape the model writes: the type itself, or one quote-and-value object per field when grounded.
+        val answerDescriptor = if (grounded) Grounding.envelopeDescriptor(serializer.descriptor, fields!!, safeguards) else serializer.descriptor
+        requireSupported(answerDescriptor, grounded)
         val systemPrompt = if (grounded) {
-            PromptTemplates.groundedOutput(modelSchema, safeguards)
+            PromptTemplates.groundedOutput(modelSchema, safeguards, format, answerDescriptor)
         } else {
-            PromptTemplates.structuredOutput(schema, format)
+            PromptTemplates.structuredOutput(schema, format, answerDescriptor)
         }
         val messages = mutableListOf(
             Message(Role.SYSTEM, systemPrompt),
             Message(Role.USER, prompt),
         )
-        val nativeSchema = modelSchema.takeIf { format == OutputFormat.JSON }
+        val nativeSchema = modelSchema.takeIf { format.supportsNativeSchema }
 
         val attempts = mutableListOf<Attempt>()
         var candidate: ExtractionCandidate<T>? = null
@@ -42,7 +46,7 @@ internal class ExtractionRunner(
         for (attemptNumber in 1..maxAttempts) {
             val response = provider.completeTimed(CompletionRequest(messages.toList(), nativeSchema))
             val raw = response.completion.text
-            val step = decodeStep(raw, serializer, fields, source, safeguards, grounded)
+            val step = decodeStep(raw, serializer, answerDescriptor, fields, source, safeguards, grounded)
             val error = (step as? ExtractionStep.Invalid)?.error
             val attempt = Attempt(
                 number = attemptNumber,
@@ -79,6 +83,7 @@ internal class ExtractionRunner(
                         PromptTemplates.targetedCorrection(
                             step.candidate.missingRequired,
                             step.candidate.fields,
+                            format,
                         ),
                     )
                 }
@@ -89,16 +94,30 @@ internal class ExtractionRunner(
         return finalizeExtraction(found, fields, source, safeguards, attempts)
     }
 
+    /** Fails before any model call when the format can't hold what the model would be asked to write. */
+    private fun requireSupported(answerDescriptor: SerialDescriptor, grounded: Boolean) {
+        if (!grounded) return format.requireSupported(answerDescriptor)
+        try {
+            format.requireSupported(answerDescriptor)
+        } catch (e: UnsupportedTypeException) {
+            throw UnsupportedTypeException(
+                "Evidence safeguards (allowMissing, requireEvidence) wrap each field in an object with its quote and value, " +
+                    "which ${format.displayName} can't represent. Use JSON, YAML or XML, or turn those safeguards off. (${e.message})",
+            )
+        }
+    }
+
     private fun <T> decodeStep(
         raw: String,
         serializer: KSerializer<T>,
+        answerDescriptor: SerialDescriptor,
         fields: List<PlanField>?,
         source: String,
         safeguards: Safeguards,
         grounded: Boolean,
     ): ExtractionStep<T> = try {
         if (grounded) {
-            groundedStep(raw, serializer, requireNotNull(fields), source, safeguards)
+            groundedStep(raw, serializer, answerDescriptor, requireNotNull(fields), source, safeguards)
         } else {
             plainStep(raw, serializer)
         }
@@ -125,13 +144,14 @@ internal class ExtractionRunner(
     private fun <T> groundedStep(
         raw: String,
         serializer: KSerializer<T>,
+        answerDescriptor: SerialDescriptor,
         fields: List<PlanField>,
         source: String,
         safeguards: Safeguards,
     ): ExtractionStep<T> {
-        val unwrapped = Grounding.unwrap(raw, fields, source, safeguards)
+        val unwrapped = Grounding.unwrap(format.parseAnswer(answerDescriptor, raw), fields, source, safeguards)
         val value = if (unwrapped.missingRequired.isEmpty()) {
-            OutputFormat.JSON.decode(serializer, unwrapped.plain.toString())
+            decodeTree(serializer, unwrapped.plain)
         } else {
             null
         }
