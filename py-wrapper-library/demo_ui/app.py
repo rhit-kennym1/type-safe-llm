@@ -18,7 +18,7 @@ import os
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -104,6 +104,31 @@ def create_app(live: LiveConfig | None = None) -> FastAPI:
         if result is None:
             return JSONResponse(status_code=404, content={"error": "Unknown model or class."})
         return result
+
+    @app.get("/api/usage")
+    async def usage() -> dict:
+        return service.usage_log.view()
+
+    @app.get("/api/usage/report.md")
+    async def usage_report() -> PlainTextResponse:
+        return PlainTextResponse(
+            service.usage_log.markdown(),
+            media_type="text/markdown; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="demo-usage-report.md"'},
+        )
+
+    @app.get("/api/usage/runs.csv")
+    async def usage_csv() -> PlainTextResponse:
+        return PlainTextResponse(
+            service.usage_log.csv_text(),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="demo-usage-runs.csv"'},
+        )
+
+    @app.post("/api/usage/reset")
+    async def usage_reset() -> dict:
+        service.usage_log.reset()
+        return service.usage_log.view()
 
     @app.get("/", include_in_schema=False)
     async def index() -> FileResponse:

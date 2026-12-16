@@ -176,6 +176,28 @@ between sessions, store it as a user environment variable
 (`setx GEMINI_API_KEY "<your key>"`, then open a new terminal), never in a file
 in this repository.
 
+### Token usage and runtime
+
+Each attempt in step 5 shows its own runtime and tokens, and step 6 shows the
+totals for the whole run (model calls, tokens in/out, total runtime, and time
+spent waiting on the model).
+
+Every live run is also saved, with numbers and labels only: no prompts,
+answers or keys. Section 7, **Usage by model**, shows one row per provider,
+model and mode: runs, success rate, average tries, average tokens, total
+tokens and average runtime. Runs that fail with a provider error are logged
+too. The log is two files in `results/demo-usage/` (git-ignored):
+
+- `runs.csv` - one row per run, for spreadsheets
+- `report.md` - a Markdown summary, rewritten after every run
+
+Both can be downloaded from section 7, and **Clear log** starts over. To keep
+a log somewhere else, set `DEMO_USAGE_DIR`. To share results with the team,
+copy `report.md` into `background-information/`.
+
+Token counts come from each provider's response; Ollama reports them through
+its OpenAI-compatible endpoint. Scripted examples are not logged.
+
 ### Environment variables
 
 - `LIVE_MODEL` - default local model (`llama3.2:3b`)
@@ -190,4 +212,5 @@ in this repository.
   Claude choices when you signed in with `ant auth login` instead of a key
 - `OPENAI_API_KEY` - adds the OpenAI choices
 - `OPENAI_MODEL` - OpenAI model (`gpt-5-mini`)
+- `DEMO_USAGE_DIR` - where the usage log is saved (`results/demo-usage/`)
 - `PORT` - demo server port; defaults to `8080`

@@ -181,6 +181,7 @@ function setMode(mode) {
   byId("message-view").hidden = live;
   byId("message-input").hidden = !live;
   byId("prompt-count").hidden = !live;
+  byId("usage-section").hidden = !live;
   byId("prompt-hint").textContent = live
     ? "Sent to the model exactly as written, as the user message. The library adds its own system message with the schema (step 4)."
     : "The library wraps this message in a short instruction and sends it as the user message.";
@@ -213,6 +214,7 @@ function clearRun() {
   byId("result").className = "result";
   byId("field-report").replaceChildren();
   byId("field-report-wrap").hidden = true;
+  byId("run-usage").hidden = true;
   byId("run-button").disabled = state.running;
   setRunning(state.running);
 }
@@ -248,12 +250,14 @@ async function run() {
     }
     await pause();
     renderOutcome(result.outcome);
+    renderRunUsage(result);
     renderFieldReport(result);
   } catch (error) {
     byId("sent-empty").hidden = false;
     renderError(error);
   } finally {
     setRunning(false);
+    if (state.mode === "live") refreshUsage().catch(() => {});
   }
 }
 
@@ -379,6 +383,53 @@ function renderOutcome(outcome) {
   }
 }
 
+const fmt = (n) => (n == null ? "—" : Math.round(n).toLocaleString());
+const secs = (ms) => `${(ms / 1000).toFixed(1)} s`;
+
+function renderRunUsage(result) {
+  const u = result.usage;
+  if (!u || result.model == null) return;
+  const parts = [`${u.calls} model call${u.calls === 1 ? "" : "s"}`];
+  if (u.inputTokens != null || u.outputTokens != null) {
+    parts.push(`${fmt(u.inputTokens)} tokens in, ${fmt(u.outputTokens)} out (${fmt((u.inputTokens ?? 0) + (u.outputTokens ?? 0))} total)`);
+  }
+  parts.push(`${secs(u.wallMs)} total, ${secs(u.modelMs)} waiting on the model`);
+  const node = byId("run-usage");
+  node.textContent = `This run: ${parts.join(" · ")}`;
+  node.hidden = false;
+}
+
+// ---------- step 7: usage by model ----------
+
+async function refreshUsage() {
+  renderUsage(await request("/api/usage"));
+}
+
+function renderUsage(usage) {
+  const rows = usage.summary ?? [];
+  byId("usage-empty").hidden = rows.length > 0;
+  byId("usage-wrap").hidden = rows.length === 0;
+  byId("usage-rows").replaceChildren(
+    ...rows.map((r) =>
+      element(
+        "tr",
+        {},
+        element("td", { text: r.provider }),
+        element("td", {}, element("code", { text: r.model })),
+        element("td", { text: r.mode }),
+        element("td", { text: String(r.runs) }),
+        element("td", { text: `${Math.round(r.successRate * 100)}%` }),
+        element("td", { text: r.avgAttempts.toFixed(1) }),
+        element("td", { text: fmt(r.avgInputTokens) }),
+        element("td", { text: fmt(r.avgOutputTokens) }),
+        element("td", { text: fmt(r.totalTokens) }),
+        element("td", { text: secs(r.avgWallMs) }),
+      ),
+    ),
+  );
+  byId("usage-location").textContent = usage.directory ? `Saved in ${usage.directory} (runs.csv and report.md).` : "";
+}
+
 const STATUS_CLASS = { found: "good", missing: "warn", unverified: "bad", disputed: "bad" };
 
 function renderFieldReport(result) {
@@ -421,7 +472,7 @@ function renderError(error) {
   const container = byId("result");
   container.className = "result failure";
   const hint = state.mode === "live"
-    ? "Check that Ollama is running (ollama serve) and the model is downloaded, or pick another model, then try again."
+    ? "For Ollama, check that it is running and the model is downloaded. For Gemini, Claude or OpenAI, check the API key in the terminal that started the demo. Then try again."
     : "Check that the demo server is still running, then try again.";
   container.replaceChildren(
     element("p", { className: "result-title", text: "That run didn't finish" }),
@@ -439,6 +490,10 @@ async function init() {
   }
   byId("message-input").addEventListener("input", updateCount);
   for (const [, id] of SAFEGUARDS) byId(id).addEventListener("change", () => clearRun());
+  byId("usage-reset").addEventListener("click", async () => {
+    if (!window.confirm("Clear the saved usage log? This deletes runs.csv and report.md.")) return;
+    renderUsage(await postJson("/api/usage/reset", {}));
+  });
 
   const [targets, scenarios, models] = await Promise.all([
     request("/api/targets"),
@@ -453,6 +508,7 @@ async function init() {
   renderScenarios(scenarios);
   renderLiveModels(models);
   setMode("examples");
+  refreshUsage().catch(() => {});
 }
 
 init().catch(renderError);
